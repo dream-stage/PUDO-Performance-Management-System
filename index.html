@@ -98,6 +98,9 @@
       <button type="button" id="tab-statements" onclick="switchView('statements')" class="tab-inactive px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 transition">
         🧾 支払明細書作成
       </button>
+      <button type="button" id="tab-dashboard" onclick="switchView('dashboard')" class="tab-inactive px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 transition">
+        📊 分析ダッシュボード
+      </button>
     </div>
   </header>
 
@@ -625,6 +628,188 @@
       </div>
     </section>
 
+    <!-- ビュー3: 分析ダッシュボード -->
+    <section id="view-dashboard" class="hidden space-y-6">
+      <!-- フィルターバー -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+            <div>
+              <label for="dash-month" class="block text-xs font-semibold text-slate-700 mb-1">対象年月</label>
+              <div class="flex gap-1.5">
+                <input type="month" id="dash-month" onchange="renderDashboard()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                <button type="button" onclick="clearDashboardMonth()" class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl whitespace-nowrap transition">
+                  全期間
+                </button>
+              </div>
+            </div>
+            <div>
+              <label for="dash-area" class="block text-xs font-semibold text-slate-700 mb-1">エリア</label>
+              <select id="dash-area" onchange="renderDashboard()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                <option value="">すべてのエリア</option>
+                <option value="東北・北海道">東北・北海道</option>
+                <option value="北関東">北関東</option>
+                <option value="中部">中部</option>
+                <option value="近畿">近畿</option>
+                <option value="中国・四国">中国・四国</option>
+                <option value="九州">九州</option>
+              </select>
+            </div>
+            <div>
+              <label for="dash-staff" class="block text-xs font-semibold text-slate-700 mb-1">担当者</label>
+              <select id="dash-staff" onchange="renderDashboard()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                <option value="">すべての担当者</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="resetDashboardFilters()" class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+              条件リセット
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIサマリーカード -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">総作業件数</span>
+            <span id="dash-period-badge" class="px-2 py-0.5 text-[11px] font-semibold bg-slate-100 text-slate-700 rounded-full">全期間</span>
+          </div>
+          <div id="dash-kpi-count" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">0件</div>
+          <div id="dash-kpi-emergency-rate" class="text-xs text-slate-500 mt-1.5">緊急対応比率: 0.0%</div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">金額(税抜)合計</div>
+          <div id="dash-kpi-fee" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">¥0</div>
+          <div id="dash-kpi-avg-fee" class="text-xs text-slate-500 mt-1.5">平均作業単価: ¥0 / 件</div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">経費合計（手当・立替・その他）</div>
+          <div id="dash-kpi-expense" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-2">¥0</div>
+          <div id="dash-kpi-avg-exp" class="text-xs text-slate-500 mt-1.5">1件あたり平均経費: ¥0</div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">総合計（金額＋経費）</div>
+          <div id="dash-kpi-total" class="text-2xl sm:text-3xl font-bold text-blue-600 mt-2">¥0</div>
+          <div id="dash-kpi-tax-incl" class="text-xs text-slate-500 mt-1.5">税込換算参考額: ¥0</div>
+        </div>
+      </div>
+
+      <!-- グラフ上段: 月別推移 ＋ 種別構成比 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- 月別推移グラフ -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">月別実績推移（直近12ヶ月）</h3>
+              <p class="text-xs text-slate-500">月ごとの金額(税抜)と経費合計の推移（エリア・担当者フィルター反映）</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+                <span class="w-3 h-3 rounded-sm bg-slate-900 inline-block"></span>金額(税抜)
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+                <span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span>経費合計
+              </span>
+            </div>
+          </div>
+          <div id="dash-monthly-chart" class="min-h-[230px] flex items-end justify-between gap-2 pt-6 pb-2 px-1 overflow-x-auto border-b border-slate-200">
+            <!-- JSで描画 -->
+          </div>
+          <div id="dash-monthly-footer" class="text-xs text-slate-500 mt-3 flex justify-between">
+            <span>対象月をクリックすると単月絞り込みができます</span>
+          </div>
+        </div>
+
+        <!-- 種別構成比ドーナツチャート -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">種別構成比</h3>
+            <p class="text-xs text-slate-500">作業種別ごとの件数シェア・金額内訳</p>
+          </div>
+          <div class="my-4 flex items-center justify-center">
+            <div id="dash-type-donut" class="relative w-44 h-44 flex items-center justify-center">
+              <!-- SVGドーナツグラフ -->
+            </div>
+          </div>
+          <div id="dash-type-legend" class="space-y-2 text-xs">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- グラフ中段: エリア別分析 ＋ 経費内訳バランス -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- エリア別実績分布 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">エリア別実績分布</h3>
+            <p class="text-xs text-slate-500">東北・北海道〜九州の6エリア別件数・金額バランス</p>
+          </div>
+          <div id="dash-area-bars" class="space-y-3">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+
+        <!-- 経費項目別内訳 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">経費項目別内訳</h3>
+            <p class="text-xs text-slate-500">遠方手当・立替高速代・立替経費・その他支払の構成</p>
+          </div>
+          <div id="dash-expense-breakdown" class="space-y-3.5">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ランキング下段: 担当者別集計 ＋ ロッカー別対応頻度 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- 担当者別集計テーブル -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">担当者別実績ランキング</h3>
+            <p class="text-xs text-slate-500">作業件数・種別内訳・金額(税抜)・経費・総合計の担当者別集計</p>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold whitespace-nowrap">
+                  <th class="py-2.5 px-3">順位</th>
+                  <th class="py-2.5 px-3">担当者</th>
+                  <th class="py-2.5 px-3">主エリア</th>
+                  <th class="py-2.5 px-3 text-right">件数</th>
+                  <th class="py-2.5 px-3 text-right">緊急</th>
+                  <th class="py-2.5 px-3 text-right">金額(税抜)</th>
+                  <th class="py-2.5 px-3 text-right">経費合計</th>
+                  <th class="py-2.5 px-3 text-right">総合計</th>
+                </tr>
+              </thead>
+              <tbody id="dash-staff-tbody" class="divide-y divide-slate-200">
+                <!-- JSで描画 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ロッカー別作業頻度TOP10 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">ロッカー別対応件数 TOP10</h3>
+            <p class="text-xs text-slate-500">対応回数の多い拠点・緊急対応件数の把握</p>
+          </div>
+          <div id="dash-locker-ranking" class="space-y-2.5">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- モーダル1: 担当者マスタ管理（エリア別表示対応） -->
@@ -1126,14 +1311,25 @@
     function switchView(viewName) {
       const viewRecords = document.getElementById('view-records');
       const viewStatements = document.getElementById('view-statements');
+      const viewDashboard = document.getElementById('view-dashboard');
       const tabRecords = document.getElementById('tab-records');
       const tabStatements = document.getElementById('tab-statements');
+      const tabDashboard = document.getElementById('tab-dashboard');
+
+      const inactiveClass = 'tab-inactive px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 transition';
+      const activeClass = 'tab-active px-4 py-2 rounded-xl text-sm font-semibold transition';
+
+      viewRecords.classList.add('hidden');
+      viewStatements.classList.add('hidden');
+      if (viewDashboard) viewDashboard.classList.add('hidden');
+
+      tabRecords.className = inactiveClass;
+      tabStatements.className = inactiveClass;
+      if (tabDashboard) tabDashboard.className = inactiveClass;
 
       if (viewName === 'statements') {
-        viewRecords.classList.add('hidden');
         viewStatements.classList.remove('hidden');
-        tabRecords.className = 'tab-inactive px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 transition';
-        tabStatements.className = 'tab-active px-4 py-2 rounded-xl text-sm font-semibold transition';
+        tabStatements.className = activeClass;
 
         refreshStaffSelectors();
         const stmtStaff = document.getElementById('stmt-staff');
@@ -1143,11 +1339,14 @@
         } else {
           renderStatement();
         }
+      } else if (viewName === 'dashboard') {
+        if (viewDashboard) viewDashboard.classList.remove('hidden');
+        if (tabDashboard) tabDashboard.className = activeClass;
+        refreshStaffSelectors();
+        renderDashboard();
       } else {
-        viewStatements.classList.add('hidden');
         viewRecords.classList.remove('hidden');
-        tabRecords.className = 'tab-active px-4 py-2 rounded-xl text-sm font-semibold transition';
-        tabStatements.className = 'tab-inactive px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 transition';
+        tabRecords.className = activeClass;
         renderRecords();
       }
     }
@@ -1326,6 +1525,7 @@
           refreshStaffSelectors();
           renderRecords();
           renderStatement();
+          renderDashboard();
           showToast('実績を削除しました', 'info');
 
           if (isAutoSyncEnabled() && getConfiguredSheetUrl()) {
@@ -1412,6 +1612,7 @@
       resetRecordForm();
       renderRecords();
       renderStatement();
+      renderDashboard();
 
       if (isAutoSyncEnabled() && getConfiguredSheetUrl()) {
         syncToSpreadsheet(true);
@@ -2258,41 +2459,80 @@
           stmtSelect.value = currentStmt;
         }
       }
+
+      const dashSelect = document.getElementById('dash-staff');
+      if (dashSelect) {
+        const currentDash = dashSelect.value;
+        dashSelect.innerHTML = '<option value="">すべての担当者</option>' +
+          sortedNames.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+        if (sortedNames.includes(currentDash)) {
+          dashSelect.value = currentDash;
+        }
+      }
     }
 
     function renderStaffGroupedList() {
       const container = document.getElementById('staff-grouped-list');
       if (!container) return;
 
-      if (staffList.length === 0) {
-        container.innerHTML = '<p class="text-center text-sm text-slate-400 py-8">登録されている担当者はありません。上のフォームから追加してください。</p>';
-        return;
-      }
+      const normalizedStaff = staffList.map(normalizeStaffItem).filter(Boolean);
+      const unassigned = normalizedStaff.filter(s => !AREA_ORDER.includes(s.area));
 
-      const normalizedList = staffList
-        .map(normalizeStaffItem)
-        .filter(Boolean);
-
-      const areaHtml = AREA_ORDER.map(area => {
-        const members = normalizedList
+      const areaBlocks = AREA_ORDER.map(area => {
+        const members = normalizedStaff
           .filter(s => s.area === area)
           .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
-        if (members.length === 0) return '';
+
         return `
           <div class="border border-slate-200 rounded-xl overflow-hidden">
-            <div class="bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700">${escapeHtml(area)}（${members.length}名）</div>
-            <div class="divide-y divide-slate-200">
-              ${members.map(m => `
-                <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm hover:bg-slate-50 transition">
-                  <div>
-                    <div class="font-semibold text-slate-900">${escapeHtml(m.name)}</div>
-                    <div class="text-xs text-slate-500">${escapeHtml(m.bank || '振込先未登録')}</div>
+            <div class="bg-slate-100 px-4 py-2 flex items-center justify-between border-b border-slate-200">
+              <span class="text-xs font-bold text-slate-800">${escapeHtml(area)}</span>
+              <span class="text-xs text-slate-500">${members.length}名</span>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${members.length === 0
+                ? '<div class="px-4 py-3 text-xs text-slate-400">登録されている担当者はいません</div>'
+                : members.map(m => `
+                  <div class="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+                    <div>
+                      <span class="font-semibold text-slate-900">${escapeHtml(m.name)}</span>
+                      <span class="text-xs text-slate-500 ml-2">${escapeHtml(m.bank || '振込先未設定')}</span>
+                    </div>
+                    <div class="inline-flex items-center gap-1.5 self-start sm:self-auto">
+                      <button type="button" onclick="editStaff('${encodeURIComponent(m.name)}')" class="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition">
+                        編集
+                      </button>
+                      <button type="button" onclick="removeStaff('${encodeURIComponent(m.name)}')" class="px-2.5 py-1 text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg transition">
+                        削除
+                      </button>
+                    </div>
                   </div>
-                  <div class="inline-flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="editStaff('${encodeURIComponent(m.name)}')" class="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 transition">
+                `).join('')
+              }
+            </div>
+          </div>
+        `;
+      });
+
+      if (unassigned.length > 0) {
+        areaBlocks.push(`
+          <div class="border border-amber-200 rounded-xl overflow-hidden">
+            <div class="bg-amber-50 px-4 py-2 flex items-center justify-between border-b border-amber-200">
+              <span class="text-xs font-bold text-amber-900">エリア未設定・その他</span>
+              <span class="text-xs text-amber-700">${unassigned.length}名</span>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${unassigned.map(m => `
+                <div class="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+                  <div>
+                    <span class="font-semibold text-slate-900">${escapeHtml(m.name)}</span>
+                    <span class="text-xs text-slate-500 ml-2">${escapeHtml(m.bank || '振込先未設定')}</span>
+                  </div>
+                  <div class="inline-flex items-center gap-1.5 self-start sm:self-auto">
+                    <button type="button" onclick="editStaff('${encodeURIComponent(m.name)}')" class="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition">
                       編集
                     </button>
-                    <button type="button" onclick="removeStaff('${encodeURIComponent(m.name)}')" class="px-2.5 py-1 text-xs text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition">
+                    <button type="button" onclick="removeStaff('${encodeURIComponent(m.name)}')" class="px-2.5 py-1 text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg transition">
                       削除
                     </button>
                   </div>
@@ -2300,108 +2540,87 @@
               `).join('')}
             </div>
           </div>
-        `;
-      }).join('');
+        `);
+      }
 
-      const otherMembers = normalizedList
-        .filter(s => !AREA_ORDER.includes(s.area))
-        .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
-
-      const otherHtml = otherMembers.length > 0 ? `
-        <div class="border border-slate-200 rounded-xl overflow-hidden">
-          <div class="bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700">エリア未設定・その他（${otherMembers.length}名）</div>
-          <div class="divide-y divide-slate-200">
-            ${otherMembers.map(m => `
-              <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm hover:bg-slate-50 transition">
-                <div>
-                  <div class="font-semibold text-slate-900">${escapeHtml(m.name)} ${m.area ? `<span class="text-xs font-normal text-slate-500">(${escapeHtml(m.area)})</span>` : ''}</div>
-                  <div class="text-xs text-slate-500">${escapeHtml(m.bank || '振込先未登録')}</div>
-                </div>
-                <div class="inline-flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="editStaff('${encodeURIComponent(m.name)}')" class="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 transition">
-                    編集
-                  </button>
-                  <button type="button" onclick="removeStaff('${encodeURIComponent(m.name)}')" class="px-2.5 py-1 text-xs text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition">
-                    削除
-                  </button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      ` : '';
-
-      container.innerHTML = areaHtml + otherHtml;
+      container.innerHTML = areaBlocks.join('');
     }
 
     // ==========================================
-    // 9. Googleスプレッドシート連携（GAS）
+    // 8. スプレッドシート連携（GAS双方向同期）
     // ==========================================
     function getGasTemplateCode() {
       return `const SHEET_RECORDS = '実績一覧';
 const SHEET_STAFF = '担当者マスタ';
+
 const TYPE_DEFAULT_FEE_MAP = {
   '緊急': 5000,
   '通常': 3182,
   '定期点検': 2000
 };
 
-function getAutoFeeByType(typeVal, currentFeeVal) {
-  const t = String(typeVal || '').trim();
+function getAutoFeeByType(typeStr, currentVal) {
+  const t = String(typeStr || '').replace(/[\\s　]+/g, '').trim();
   if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE_MAP, t)) {
     return TYPE_DEFAULT_FEE_MAP[t];
   }
-  const hasNum = currentFeeVal !== '' && currentFeeVal !== null && currentFeeVal !== undefined;
-  const num = Number(String(currentFeeVal || '').replace(/[,¥￥\\s　円]/g, ''));
-  return (hasNum && isFinite(num)) ? num : 0;
+  if (typeof currentVal === 'number') return isFinite(currentVal) ? Math.round(currentVal) : 0;
+  const cleaned = String(currentVal || '').replace(/[,¥￥\\s　円]/g, '');
+  const n = Number(cleaned);
+  return isFinite(n) ? Math.round(n) : 0;
 }
 
 function getOrCreateRecordsSheet(ss) {
   let sheet = ss.getSheetByName(SHEET_RECORDS);
   if (!sheet) {
     const sheets = ss.getSheets();
-    sheet = sheets.length > 0 ? sheets[0] : ss.insertSheet(SHEET_RECORDS);
+    sheet = sheets.find(s => s.getName() !== SHEET_STAFF && s.getName().indexOf('担当') === -1) || ss.insertSheet(SHEET_RECORDS);
+  }
+  if (sheet.getLastRow() === 0) {
+    const headers = [
+      'PCJNo.', 'ロッカー名', '住所', 'エリア', '担当者', '種別', '実施日',
+      '金額(税抜)', '遠方手当(税込)', '立替高速代(税込)', '立替経費(税込)', 'その他支払(税抜)',
+      '経費合計', 'ID', '更新日時'
+    ];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
   }
   return sheet;
 }
 
 function findStaffSheet(ss) {
-  return ss.getSheetByName(SHEET_STAFF) ||
-         ss.getSheetByName('担当者') ||
-         ss.getSheetByName('担当者一覧') ||
-         ss.getSheets().find(s => s.getName().indexOf('担当') !== -1) ||
-         null;
+  let sheet = ss.getSheetByName(SHEET_STAFF);
+  if (sheet) return sheet;
+  const sheets = ss.getSheets();
+  return sheets.find(s => s.getName().indexOf('担当') !== -1) || null;
 }
 
-// スプレッドシート上で「種別」(F列)を編集したときに「金額(税抜)」(H列)を自動入力
-// 緊急: ¥5,000 / 通常: ¥3,182 / 定期点検: ¥2,000 / その他: 手動入力
 function onEdit(e) {
-  if (!e || !e.range) return;
-  const sheet = e.range.getSheet();
-  if (sheet.getName() !== SHEET_RECORDS && sheet.getIndex() !== 1) return;
+  try {
+    if (!e || !e.range) return;
+    const sheet = e.range.getSheet();
+    const sheetName = sheet.getName();
+    if (sheetName === SHEET_STAFF || sheetName.indexOf('担当') !== -1) return;
 
-  const startRow = e.range.getRow();
-  const numRows = e.range.getNumRows();
-  const startCol = e.range.getColumn();
-  const endCol = startCol + e.range.getNumColumns() - 1;
+    const startRow = e.range.getRow();
+    const numRows = e.range.getNumRows();
+    const startCol = e.range.getColumn();
+    const endCol = startCol + e.range.getNumColumns() - 1;
 
-  // F列(6列目: 種別)が編集された場合
-  if (startCol <= 6 && endCol >= 6) {
-    for (let r = startRow; r <= startRow + numRows - 1; r++) {
-      if (r < 2) continue;
-      const typeCell = sheet.getRange(r, 6);
-      const feeCell = sheet.getRange(r, 8);
-      const typeStr = String(typeCell.getValue() || '').trim();
-      feeCell.setNumberFormat('¥#,##0');
-      if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE_MAP, typeStr)) {
-        feeCell.setValue(TYPE_DEFAULT_FEE_MAP[typeStr]);
-      } else if (typeStr === 'その他') {
-        const cur = Number(String(feeCell.getValue() || '').replace(/[,¥￥\\s　円]/g, ''));
-        if (cur === 5000 || cur === 3182 || cur === 2000) {
-          feeCell.clearContent();
+    if (startCol <= 6 && endCol >= 6) {
+      for (let r = startRow; r < startRow + numRows; r++) {
+        if (r < 2) continue;
+        const typeVal = String(sheet.getRange(r, 6).getValue() || '').replace(/[\\s　]+/g, '').trim();
+        const feeCell = sheet.getRange(r, 8);
+        if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE_MAP, typeVal)) {
+          feeCell.setValue(TYPE_DEFAULT_FEE_MAP[typeVal]);
+          feeCell.setNumberFormat('¥#,##0');
+        } else if (typeVal === 'その他') {
+          feeCell.setNumberFormat('¥#,##0');
         }
       }
     }
+  } catch (err) {
+    Logger.log(err);
   }
 }
 
@@ -2722,6 +2941,7 @@ function doPost(e) {
           renderStaffGroupedList();
           renderRecords();
           renderStatement();
+          renderDashboard();
           updateSheetStatusDot('ok');
           if (!silent) {
             showToast(`スプレッドシートから実績${records.length}件・担当者${staffList.length}名を読み込みました`, 'success');
@@ -2779,7 +2999,347 @@ function doPost(e) {
     }
 
     // ==========================================
-    // 10. アプリ起動初期化
+    // 10. 分析ダッシュボード描画
+    // ==========================================
+    function clearDashboardMonth() {
+      const el = document.getElementById('dash-month');
+      if (el) {
+        el.value = '';
+        renderDashboard();
+      }
+    }
+
+    function setDashboardMonth(monthStr) {
+      const el = document.getElementById('dash-month');
+      if (el) {
+        el.value = el.value === monthStr ? '' : monthStr;
+        renderDashboard();
+      }
+    }
+
+    function resetDashboardFilters() {
+      const mEl = document.getElementById('dash-month');
+      const aEl = document.getElementById('dash-area');
+      const sEl = document.getElementById('dash-staff');
+      if (mEl) mEl.value = '';
+      if (aEl) aEl.value = '';
+      if (sEl) sEl.value = '';
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const dashView = document.getElementById('view-dashboard');
+      if (!dashView) return;
+
+      const selectedMonth = document.getElementById('dash-month')?.value || '';
+      const selectedArea = document.getElementById('dash-area')?.value || '';
+      const selectedStaff = document.getElementById('dash-staff')?.value || '';
+
+      // エリア・担当者で絞ったベース集合（月別推移グラフ用）
+      const baseRecords = records.filter(r => {
+        if (selectedArea && getResolvedArea(r) !== selectedArea) return false;
+        if (selectedStaff && String(r.staff || '').trim() !== selectedStaff) return false;
+        return true;
+      });
+
+      // さらに月で絞った集合（KPI・構成比・ランキング用）
+      const targetRecords = baseRecords.filter(r => {
+        if (!selectedMonth) return true;
+        const d = normalizeDateForInput(r.date);
+        return d.startsWith(selectedMonth);
+      });
+
+      const periodBadge = document.getElementById('dash-period-badge');
+      if (periodBadge) {
+        periodBadge.textContent = selectedMonth ? selectedMonth.replace('-', '年') + '月' : '全期間';
+      }
+
+      // 1. KPI集計
+      let totalCount = targetRecords.length;
+      let emergencyCount = 0;
+      let sumFee = 0;
+      let sumRemote = 0;
+      let sumHighway = 0;
+      let sumExpense = 0;
+      let sumOther = 0;
+
+      const typeStats = {
+        '緊急': { count: 0, fee: 0, color: '#e11d48', badgeBg: 'bg-rose-500' },
+        '通常': { count: 0, fee: 0, color: '#2563eb', badgeBg: 'bg-blue-600' },
+        '定期点検': { count: 0, fee: 0, color: '#059669', badgeBg: 'bg-emerald-600' },
+        'その他': { count: 0, fee: 0, color: '#64748b', badgeBg: 'bg-slate-500' }
+      };
+
+      const areaStats = {};
+      AREA_ORDER.forEach(a => {
+        areaStats[a] = { count: 0, fee: 0, expense: 0 };
+      });
+
+      const staffMap = {};
+      const lockerMap = {};
+
+      targetRecords.forEach(r => {
+        const fee = parseAmount(r.fee);
+        const remote = parseAmount(r.expRemote);
+        const highway = parseAmount(r.expHighway);
+        const expense = parseAmount(r.expExpense);
+        const other = parseAmount(r.expOther);
+        const expSum = remote + highway + expense + other;
+        const typeLabel = normalizeTypeLabel(r.type) || 'その他';
+        const areaName = getResolvedArea(r);
+        const staffName = String(r.staff || '未設定').trim() || '未設定';
+        const lockerKey = `${r.pcjNo ? r.pcjNo + ' ' : ''}${r.lockerName || '名称未設定'}`.trim();
+
+        sumFee += fee;
+        sumRemote += remote;
+        sumHighway += highway;
+        sumExpense += expense;
+        sumOther += other;
+        if (typeLabel === '緊急') emergencyCount += 1;
+
+        const tKey = Object.prototype.hasOwnProperty.call(typeStats, typeLabel) ? typeLabel : 'その他';
+        typeStats[tKey].count += 1;
+        typeStats[tKey].fee += fee;
+
+        if (areaStats[areaName]) {
+          areaStats[areaName].count += 1;
+          areaStats[areaName].fee += fee;
+          areaStats[areaName].expense += expSum;
+        }
+
+        if (!staffMap[staffName]) {
+          staffMap[staffName] = {
+            name: staffName,
+            area: areaName || '-',
+            count: 0,
+            emergency: 0,
+            fee: 0,
+            expense: 0
+          };
+        }
+        staffMap[staffName].count += 1;
+        if (typeLabel === '緊急') staffMap[staffName].emergency += 1;
+        staffMap[staffName].fee += fee;
+        staffMap[staffName].expense += expSum;
+
+        if (!lockerMap[lockerKey]) {
+          lockerMap[lockerKey] = {
+            label: lockerKey,
+            area: areaName || '-',
+            count: 0,
+            emergency: 0
+          };
+        }
+        lockerMap[lockerKey].count += 1;
+        if (typeLabel === '緊急') lockerMap[lockerKey].emergency += 1;
+      });
+
+      const totalExpense = sumRemote + sumHighway + sumExpense + sumOther;
+      const grandTotal = sumFee + totalExpense;
+      const taxAmount = Math.floor((sumFee + sumOther) * 0.1);
+      const taxInclTotal = grandTotal + taxAmount;
+      const emergencyRate = totalCount > 0 ? ((emergencyCount / totalCount) * 100).toFixed(1) : '0.0';
+      const avgFee = totalCount > 0 ? Math.round(sumFee / totalCount) : 0;
+      const avgExp = totalCount > 0 ? Math.round(totalExpense / totalCount) : 0;
+
+      document.getElementById('dash-kpi-count').textContent = `${totalCount.toLocaleString()}件`;
+      document.getElementById('dash-kpi-emergency-rate').textContent = `緊急対応: ${emergencyCount}件（${emergencyRate}%）`;
+      document.getElementById('dash-kpi-fee').textContent = `¥${sumFee.toLocaleString()}`;
+      document.getElementById('dash-kpi-avg-fee').textContent = `平均作業単価: ¥${avgFee.toLocaleString()} / 件`;
+      document.getElementById('dash-kpi-expense').textContent = `¥${totalExpense.toLocaleString()}`;
+      document.getElementById('dash-kpi-avg-exp').textContent = `1件あたり平均経費: ¥${avgExp.toLocaleString()}`;
+      document.getElementById('dash-kpi-total').textContent = `¥${grandTotal.toLocaleString()}`;
+      document.getElementById('dash-kpi-tax-incl').textContent = `税込換算参考額: ¥${taxInclTotal.toLocaleString()}`;
+
+      // 2. 月別推移グラフ（直近12ヶ月）
+      const monthlyMap = {};
+      baseRecords.forEach(r => {
+        const m = normalizeDateForInput(r.date).slice(0, 7);
+        if (!/^\d{4}-\d{2}$/.test(m)) return;
+        if (!monthlyMap[m]) monthlyMap[m] = { month: m, count: 0, fee: 0, expense: 0 };
+        monthlyMap[m].count += 1;
+        monthlyMap[m].fee += parseAmount(r.fee);
+        monthlyMap[m].expense += getRecordExpenseTotal(r);
+      });
+
+      const sortedMonths = Object.keys(monthlyMap).sort().slice(-12);
+      const monthlyContainer = document.getElementById('dash-monthly-chart');
+      if (monthlyContainer) {
+        if (sortedMonths.length === 0) {
+          monthlyContainer.innerHTML = '<div class="w-full py-12 text-center text-xs text-slate-400">表示できる月別データがありません</div>';
+        } else {
+          const maxMonthTotal = Math.max(...sortedMonths.map(m => monthlyMap[m].fee + monthlyMap[m].expense), 1);
+          monthlyContainer.innerHTML = sortedMonths.map(m => {
+            const item = monthlyMap[m];
+            const total = item.fee + item.expense;
+            const feePct = Math.round((item.fee / maxMonthTotal) * 140);
+            const expPct = Math.round((item.expense / maxMonthTotal) * 140);
+            const isSelected = selectedMonth === m;
+            return `
+              <button type="button" onclick="setDashboardMonth('${m}')" title="${m}: 合計 ¥${total.toLocaleString()}（${item.count}件）" class="flex-1 min-w-[44px] flex flex-col items-center group focus:outline-none">
+                <span class="text-[10px] font-bold text-slate-600 mb-1">${item.count}件</span>
+                <div class="w-7 sm:w-9 flex flex-col-reverse rounded-t-md overflow-hidden transition-transform group-hover:scale-105 ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}">
+                  <div style="height: ${Math.max(feePct, item.fee > 0 ? 4 : 0)}px" class="bg-slate-900 w-full"></div>
+                  <div style="height: ${Math.max(expPct, item.expense > 0 ? 4 : 0)}px" class="bg-amber-400 w-full"></div>
+                </div>
+                <span class="text-[10px] mt-2 font-semibold ${isSelected ? 'text-blue-600 font-bold' : 'text-slate-500'}">${m.slice(2).replace('-', '/')}</span>
+              </button>
+            `;
+          }).join('');
+        }
+      }
+
+      // 3. 種別構成比ドーナツSVG
+      const donutEl = document.getElementById('dash-type-donut');
+      const legendEl = document.getElementById('dash-type-legend');
+      const typeKeys = ['緊急', '通常', '定期点検', 'その他'];
+      if (donutEl && legendEl) {
+        if (totalCount === 0) {
+          donutEl.innerHTML = '<div class="w-36 h-36 rounded-full border-8 border-slate-100 flex items-center justify-center text-xs text-slate-400">データなし</div>';
+        } else {
+          const radius = 56;
+          const circumference = 2 * Math.PI * radius;
+          let offset = 0;
+          const circles = typeKeys.map(k => {
+            const cnt = typeStats[k].count;
+            if (cnt === 0) return '';
+            const segLen = (cnt / totalCount) * circumference;
+            const circleHtml = `<circle cx="80" cy="80" r="${radius}" fill="transparent" stroke="${typeStats[k].color}" stroke-width="20" stroke-dasharray="${segLen} ${circumference - segLen}" stroke-dashoffset="${-offset}"></circle>`;
+            offset += segLen;
+            return circleHtml;
+          }).join('');
+
+          donutEl.innerHTML = `
+            <svg viewBox="0 0 160 160" class="w-40 h-40 -rotate-90">
+              <circle cx="80" cy="80" r="${radius}" fill="transparent" stroke="#f1f5f9" stroke-width="20"></circle>
+              ${circles}
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span class="text-[10px] text-slate-500">合計</span>
+              <span class="text-lg font-bold text-slate-900">${totalCount}件</span>
+            </div>
+          `;
+        }
+
+        legendEl.innerHTML = typeKeys.map(k => {
+          const st = typeStats[k];
+          const pct = totalCount > 0 ? Math.round((st.count / totalCount) * 100) : 0;
+          return `
+            <div class="flex items-center justify-between py-1 border-b border-slate-100 last:border-none">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full ${st.badgeBg}"></span>
+                <span class="font-medium text-slate-700">${k}</span>
+              </div>
+              <div class="text-right">
+                <span class="font-bold text-slate-900">${st.count}件</span>
+                <span class="text-slate-400 ml-1">(${pct}%)</span>
+                <span class="text-slate-500 ml-2">¥${st.fee.toLocaleString()}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 4. エリア別実績分布
+      const areaBarsEl = document.getElementById('dash-area-bars');
+      if (areaBarsEl) {
+        const maxAreaCount = Math.max(...AREA_ORDER.map(a => areaStats[a].count), 1);
+        areaBarsEl.innerHTML = AREA_ORDER.map(area => {
+          const st = areaStats[area];
+          const barPct = st.count > 0 ? Math.max(Math.round((st.count / maxAreaCount) * 100), 4) : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-800">${escapeHtml(area)}</span>
+                <span class="text-slate-600">
+                  <strong class="text-slate-900">${st.count}件</strong> ／ 金額 ¥${st.fee.toLocaleString()} ／ 経費 ¥${st.expense.toLocaleString()}
+                </span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div style="width: ${barPct}%" class="h-full bg-slate-900 rounded-full transition-all"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 5. 経費項目別内訳
+      const expBreakEl = document.getElementById('dash-expense-breakdown');
+      if (expBreakEl) {
+        const expItems = [
+          { label: '遠方手当(税込)', val: sumRemote, color: 'bg-blue-600' },
+          { label: '立替高速代(税込)', val: sumHighway, color: 'bg-amber-500' },
+          { label: '立替経費(税込)', val: sumExpense, color: 'bg-emerald-600' },
+          { label: 'その他支払(税抜)', val: sumOther, color: 'bg-purple-600' }
+        ];
+        expBreakEl.innerHTML = expItems.map(item => {
+          const pct = totalExpense > 0 ? Math.round((item.val / totalExpense) * 100) : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-slate-700">${item.label}</span>
+                <span><strong class="text-slate-900">¥${item.val.toLocaleString()}</strong> <span class="text-slate-400">(${pct}%)</span></span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div style="width: ${pct}%" class="h-full ${item.color} rounded-full transition-all"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 6. 担当者別実績ランキング
+      const staffTbody = document.getElementById('dash-staff-tbody');
+      if (staffTbody) {
+        const sortedStaff = Object.values(staffMap).sort((a, b) => (b.fee + b.expense) - (a.fee + a.expense) || b.count - a.count);
+        if (sortedStaff.length === 0) {
+          staffTbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400">対象データがありません</td></tr>';
+        } else {
+          staffTbody.innerHTML = sortedStaff.map((st, idx) => `
+            <tr class="hover:bg-slate-50 whitespace-nowrap">
+              <td class="py-2.5 px-3 font-bold text-slate-500">${idx + 1}</td>
+              <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(st.name)}</td>
+              <td class="py-2.5 px-3 text-slate-600">${escapeHtml(st.area)}</td>
+              <td class="py-2.5 px-3 text-right font-semibold">${st.count}件</td>
+              <td class="py-2.5 px-3 text-right text-rose-600 font-medium">${st.emergency}件</td>
+              <td class="py-2.5 px-3 text-right">¥${st.fee.toLocaleString()}</td>
+              <td class="py-2.5 px-3 text-right text-amber-700">¥${st.expense.toLocaleString()}</td>
+              <td class="py-2.5 px-3 text-right font-bold text-slate-900">¥${(st.fee + st.expense).toLocaleString()}</td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      // 7. ロッカー別対応件数TOP10
+      const lockerRankEl = document.getElementById('dash-locker-ranking');
+      if (lockerRankEl) {
+        const topLockers = Object.values(lockerMap)
+          .sort((a, b) => b.count - a.count || b.emergency - a.emergency)
+          .slice(0, 10);
+        if (topLockers.length === 0) {
+          lockerRankEl.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">対象データがありません</div>';
+        } else {
+          lockerRankEl.innerHTML = topLockers.map((lk, idx) => `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+              <div class="min-w-0 flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <div class="truncate">
+                  <div class="font-semibold text-slate-900 truncate" title="${escapeHtml(lk.label)}">${escapeHtml(lk.label)}</div>
+                  <div class="text-[10px] text-slate-500">${escapeHtml(lk.area)}</div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-bold text-slate-900">${lk.count}回</div>
+                ${lk.emergency > 0 ? `<div class="text-[10px] text-rose-600 font-semibold">うち緊急 ${lk.emergency}回</div>` : ''}
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    // ==========================================
+    // 11. アプリ起動初期化
     // ==========================================
     function initApp() {
       loadAppState();
@@ -2813,6 +3373,7 @@ function doPost(e) {
 
       refreshStaffSelectors();
       renderRecords();
+      renderDashboard();
 
       if (isAutoSyncEnabled() && getConfiguredSheetUrl()) {
         syncFromSpreadsheet(true);
