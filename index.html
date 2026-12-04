@@ -117,16 +117,16 @@
           <div id="stat-count" class="text-2xl font-bold text-slate-900 mt-1">0件</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-medium text-slate-500">金額(税抜)合計</div>
-          <div id="stat-fee" class="text-2xl font-bold text-slate-900 mt-1">¥0</div>
+          <div class="text-xs font-medium text-slate-500">請求金額(税抜)</div>
+          <div id="stat-billing-excl" class="text-2xl font-bold text-emerald-700 mt-1">¥0</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-medium text-slate-500">経費合計</div>
+          <div class="text-xs font-medium text-slate-500">支払金額(税抜)</div>
+          <div id="stat-pay-excl" class="text-2xl font-bold text-blue-600 mt-1">¥0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">経費</div>
           <div id="stat-expense" class="text-2xl font-bold text-amber-600 mt-1">¥0</div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-medium text-slate-500">総支払・請求額</div>
-          <div id="stat-total" class="text-2xl font-bold text-blue-600 mt-1">¥0</div>
         </div>
       </div>
 
@@ -151,7 +151,7 @@
               <label for="input-pcjno" class="block text-xs font-semibold text-slate-700 mb-1">
                 PCJNo. <span class="text-rose-600">*</span>
               </label>
-              <input type="text" id="input-pcjno" required placeholder="例：PCJ-00123" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900">
+              <input type="text" id="input-pcjno" required placeholder="例：PCJ00123" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900">
             </div>
 
             <!-- ロッカー名 -->
@@ -709,32 +709,47 @@
       </div>
 
       <!-- KPIサマリーカード -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-500">総作業件数</span>
             <span id="dash-period-badge" class="px-2 py-0.5 text-[11px] font-semibold bg-slate-100 text-slate-700 rounded-full">全期間</span>
           </div>
           <div id="dash-kpi-count" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">0件</div>
-          <div id="dash-kpi-emergency-rate" class="text-xs text-slate-500 mt-1.5">緊急対応比率: 0.0%</div>
+          <div id="dash-kpi-emergency-rate" class="text-xs text-slate-500 mt-1.5">緊急対応: 0件（0.0%）</div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm">
+          <div class="text-xs font-semibold text-emerald-700">請求金額(税抜)合計</div>
+          <div id="dash-kpi-billing-excl" class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-2">¥0</div>
+          <div id="dash-kpi-avg-billing" class="text-xs text-slate-500 mt-1.5">平均請求単価: ¥0 / 件（税込: ¥0）</div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-indigo-200 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-indigo-700">利益率（税抜ベース）</span>
+            <span class="px-2 py-0.5 text-[10px] font-semibold bg-indigo-50 text-indigo-700 rounded-full">粗利 ÷ 請求</span>
+          </div>
+          <div id="dash-kpi-profit-margin" class="text-2xl sm:text-3xl font-bold text-indigo-700 mt-2">0.0%</div>
+          <div id="dash-kpi-gross-profit" class="text-xs text-slate-600 font-medium mt-1.5">粗利額(税抜): ¥0</div>
         </div>
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-semibold text-slate-500">金額(税抜)合計</div>
+          <div class="text-xs font-semibold text-slate-500">支払報酬(税抜)合計</div>
           <div id="dash-kpi-fee" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">¥0</div>
-          <div id="dash-kpi-avg-fee" class="text-xs text-slate-500 mt-1.5">平均作業単価: ¥0 / 件</div>
+          <div id="dash-kpi-avg-fee" class="text-xs text-slate-500 mt-1.5">平均報酬単価: ¥0 / 件</div>
         </div>
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-semibold text-slate-500">経費合計（手当・立替・その他）</div>
+          <div class="text-xs font-semibold text-slate-500">支払経費(税抜)合計</div>
           <div id="dash-kpi-expense" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-2">¥0</div>
           <div id="dash-kpi-avg-exp" class="text-xs text-slate-500 mt-1.5">1件あたり平均経費: ¥0</div>
         </div>
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-semibold text-slate-500">総合計（金額＋経費）</div>
+          <div class="text-xs font-semibold text-slate-500">支払総額(税抜)合計</div>
           <div id="dash-kpi-total" class="text-2xl sm:text-3xl font-bold text-blue-600 mt-2">¥0</div>
-          <div id="dash-kpi-tax-incl" class="text-xs text-slate-500 mt-1.5">税込換算参考額: ¥0</div>
+          <div id="dash-kpi-tax-incl" class="text-xs text-slate-500 mt-1.5">支払総額(税込): ¥0</div>
         </div>
       </div>
 
@@ -744,19 +759,19 @@
         <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
-              <h3 class="text-base font-bold text-slate-900">月別実績推移（直近12ヶ月）</h3>
-              <p class="text-xs text-slate-500">月ごとの金額(税抜)と経費合計の推移（エリア・担当者フィルター反映）</p>
+              <h3 class="text-base font-bold text-slate-900">月別収支推移（直近12ヶ月）</h3>
+              <p class="text-xs text-slate-500">月ごとの請求金額(税抜)・支払総額(税抜)・利益率の推移</p>
             </div>
             <div class="flex items-center gap-3 text-xs">
               <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
-                <span class="w-3 h-3 rounded-sm bg-slate-900 inline-block"></span>金額(税抜)
+                <span class="w-3 h-3 rounded-sm bg-emerald-600 inline-block"></span>請求金額(税抜)
               </span>
               <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
-                <span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span>経費合計
+                <span class="w-3 h-3 rounded-sm bg-slate-800 inline-block"></span>支払総額(税抜)
               </span>
             </div>
           </div>
-          <div id="dash-monthly-chart" class="min-h-[230px] flex items-end justify-between gap-2 pt-6 pb-2 px-1 overflow-x-auto border-b border-slate-200">
+          <div id="dash-monthly-chart" class="min-h-[245px] flex items-end justify-between gap-2 pt-6 pb-2 px-1 overflow-x-auto border-b border-slate-200">
             <!-- JSで描画 -->
           </div>
           <div id="dash-monthly-footer" class="text-xs text-slate-500 mt-3 flex justify-between">
@@ -786,8 +801,8 @@
         <!-- エリア別実績分布 -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
           <div>
-            <h3 class="text-base font-bold text-slate-900">エリア別実績分布</h3>
-            <p class="text-xs text-slate-500">東北・北海道〜九州の6エリア別件数・金額バランス</p>
+            <h3 class="text-base font-bold text-slate-900">エリア別実績・収益分布</h3>
+            <p class="text-xs text-slate-500">6エリア別の件数・請求金額(税抜)・支払総額(税抜)・利益率</p>
           </div>
           <div id="dash-area-bars" class="space-y-3">
             <!-- JSで描画 -->
@@ -811,8 +826,8 @@
         <!-- 担当者別集計テーブル -->
         <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
           <div>
-            <h3 class="text-base font-bold text-slate-900">担当者別実績ランキング</h3>
-            <p class="text-xs text-slate-500">作業件数・種別内訳・金額(税抜)・経費・総合計の担当者別集計</p>
+            <h3 class="text-base font-bold text-slate-900">担当者別実績・利益率ランキング</h3>
+            <p class="text-xs text-slate-500">作業件数・請求金額(税抜)・支払報酬(税抜)・支払経費(税抜)・支払総額(税抜)・利益率の集計</p>
           </div>
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
@@ -822,10 +837,11 @@
                   <th class="py-2.5 px-3">担当者</th>
                   <th class="py-2.5 px-3">主エリア</th>
                   <th class="py-2.5 px-3 text-right">件数</th>
-                  <th class="py-2.5 px-3 text-right">緊急</th>
-                  <th class="py-2.5 px-3 text-right">金額(税抜)</th>
-                  <th class="py-2.5 px-3 text-right">経費合計</th>
-                  <th class="py-2.5 px-3 text-right">総合計</th>
+                  <th class="py-2.5 px-3 text-right text-emerald-800">請求金額(税抜)</th>
+                  <th class="py-2.5 px-3 text-right">支払報酬(税抜)</th>
+                  <th class="py-2.5 px-3 text-right">支払経費(税抜)</th>
+                  <th class="py-2.5 px-3 text-right">支払総額(税抜)</th>
+                  <th class="py-2.5 px-3 text-right text-indigo-800">利益率</th>
                 </tr>
               </thead>
               <tbody id="dash-staff-tbody" class="divide-y divide-slate-200">
@@ -960,13 +976,14 @@
 
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-700">スプレッドシート側 Google Apps Script コード（20列・請求/支払単価自動入力対応版）</span>
+            <span class="text-xs font-bold text-slate-700">スプレッドシート側 Google Apps Script コード（請求金額(税抜)・支払合計列対応版）</span>
             <button type="button" onclick="copyGasCode()" class="px-3 py-1.5 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg transition">
               📋 GASコードをコピー
             </button>
           </div>
           <p class="text-xs text-slate-500">
-            シート上で「種別」を入力・変更した際も「請求金額(税抜)」(緊急:7,000 / 通常:5,000 / 定期点検:4,000)と「支払報酬(税抜)」(緊急:5,000 / 通常:3,182 / 定期点検:2,000)が自動入力され、「その他」は手動入力になります。
+            列順：<code class="bg-slate-100 px-1 rounded">… / 実施日 / 請求金額(税抜) / 支払金額(税抜) / 遠方手当(税込) / 立替高速代(税込) / 立替経費(税込) / その他支払(税抜) / 経費合計 / 支払合計 / 特記事項 / ID / 更新日時</code><br>
+            シート上で「種別」を入力・変更した際も「請求金額(税抜)」(緊急:7,000 / 通常:5,000 / 定期点検:4,000)と「支払金額(税抜)」(緊急:5,000 / 通常:3,182 / 定期点検:2,000)が自動入力され、「その他」は手動入力になります。
           </p>
           <textarea id="gas-script-template" readonly rows="10" class="w-full p-3 text-xs font-mono bg-slate-900 text-emerald-300 rounded-xl border border-slate-700 focus:outline-none"></textarea>
         </div>
@@ -1925,9 +1942,9 @@
 
       const filtered = getFilteredSortedRecords();
 
-      let sumFee = 0;
+      let sumBillingExcl = 0;
+      let sumPayRewardExcl = 0;
       let sumExpense = 0;
-      let sumPayTotalIncl = 0;
 
       if (filtered.length === 0) {
         tbody.innerHTML = '<tr><td colspan="21" class="py-10 text-center text-slate-400">該当する実績データがありません</td></tr>';
@@ -1943,9 +1960,9 @@
           const displayDate = normalizeDateForInput(r.date) || r.date || '';
           const resolvedArea = getResolvedArea(r);
 
-          sumFee += fee;
+          sumBillingExcl += fin.billingExcl;
+          sumPayRewardExcl += fin.payRewardExcl;
           sumExpense += fin.payExpenseExcl;
-          sumPayTotalIncl += fin.payTotalIncl;
 
           const typeBadgeClass =
             typeLabel === '緊急' ? 'bg-rose-50 text-rose-700 border-rose-200' :
@@ -1993,9 +2010,9 @@
       }
 
       document.getElementById('stat-count').textContent = `${filtered.length}件`;
-      document.getElementById('stat-fee').textContent = `¥${sumFee.toLocaleString()}`;
+      document.getElementById('stat-billing-excl').textContent = `¥${sumBillingExcl.toLocaleString()}`;
+      document.getElementById('stat-pay-excl').textContent = `¥${sumPayRewardExcl.toLocaleString()}`;
       document.getElementById('stat-expense').textContent = `¥${sumExpense.toLocaleString()}`;
-      document.getElementById('stat-total').textContent = `¥${sumPayTotalIncl.toLocaleString()}`;
     }
 
     function copyReportSummary() {
@@ -2815,6 +2832,14 @@
       return `const SHEET_RECORDS = '実績一覧';
 const SHEET_STAFF = '担当者マスタ';
 
+const RECORD_HEADERS = [
+  'PCJNo.', 'ロッカー名', '住所', 'エリア', '担当者', '種別', '実施日',
+  '請求金額(税抜)', '支払金額(税抜)',
+  '遠方手当(税込)', '立替高速代(税込)', '立替経費(税込)', 'その他支払(税抜)',
+  '経費合計', '支払合計', '特記事項',
+  'ID', '更新日時'
+];
+
 const TYPE_DEFAULT_FEE_MAP = {
   '緊急': 5000,
   '通常': 3182,
@@ -2827,15 +2852,19 @@ const TYPE_DEFAULT_BILLING_MAP = {
   '定期点検': 4000
 };
 
+function toCleanNumber(val) {
+  if (typeof val === 'number') return isFinite(val) ? Math.round(val) : 0;
+  const cleaned = String(val || '').replace(/[,¥￥\\s　円]/g, '');
+  const n = Number(cleaned);
+  return isFinite(n) ? Math.round(n) : 0;
+}
+
 function getAutoFeeByType(typeStr, currentVal) {
   const t = String(typeStr || '').replace(/[\\s　]+/g, '').trim();
   if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE_MAP, t)) {
     return TYPE_DEFAULT_FEE_MAP[t];
   }
-  if (typeof currentVal === 'number') return isFinite(currentVal) ? Math.round(currentVal) : 0;
-  const cleaned = String(currentVal || '').replace(/[,¥￥\\s　円]/g, '');
-  const n = Number(cleaned);
-  return isFinite(n) ? Math.round(n) : 0;
+  return toCleanNumber(currentVal);
 }
 
 function getAutoBillingByType(typeStr, currentVal) {
@@ -2843,10 +2872,14 @@ function getAutoBillingByType(typeStr, currentVal) {
   if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_BILLING_MAP, t)) {
     return TYPE_DEFAULT_BILLING_MAP[t];
   }
-  if (typeof currentVal === 'number') return isFinite(currentVal) ? Math.round(currentVal) : 0;
-  const cleaned = String(currentVal || '').replace(/[,¥￥\\s　円]/g, '');
-  const n = Number(cleaned);
-  return isFinite(n) ? Math.round(n) : 0;
+  return toCleanNumber(currentVal);
+}
+
+function calcPaymentTotals(feeVal, remote, highway, expense, other) {
+  const expTotal = remote + highway + expense + other;
+  const taxableSub = feeVal + other;
+  const payTotal = taxableSub + Math.floor(taxableSub * 0.1) + remote + highway + expense;
+  return { expTotal, payTotal };
 }
 
 function getOrCreateRecordsSheet(ss) {
@@ -2856,14 +2889,7 @@ function getOrCreateRecordsSheet(ss) {
     sheet = sheets.find(s => s.getName() !== SHEET_STAFF && s.getName().indexOf('担当') === -1) || ss.insertSheet(SHEET_RECORDS);
   }
   if (sheet.getLastRow() === 0) {
-    const headers = [
-      'PCJNo.', 'ロッカー名', '住所', 'エリア', '担当者', '種別', '実施日',
-      '請求金額(税抜)', '請求金額(税込)',
-      '支払報酬(税抜)', '遠方手当(税込)', '立替高速代(税込)', '立替経費(税込)', 'その他支払(税抜)',
-      '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項',
-      'ID', '更新日時'
-    ];
-    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, RECORD_HEADERS.length).setValues([RECORD_HEADERS]);
   }
   return sheet;
 }
@@ -2886,38 +2912,37 @@ function onEdit(e) {
     const numRows = e.range.getNumRows();
     const startCol = e.range.getColumn();
     const endCol = startCol + e.range.getNumColumns() - 1;
-    const header8 = String(sheet.getRange(1, 8).getValue() || '').trim();
-    const isNewLayout = header8.indexOf('請求') !== -1;
 
-    // F列(6): 種別が変更された場合、請求金額(税抜)・支払報酬(税抜)を自動入力
-    if (startCol <= 6 && endCol >= 6) {
+    const maxCols = Math.max(RECORD_HEADERS.length, sheet.getLastColumn());
+    const headers = sheet.getRange(1, 1, 1, maxCols).getValues()[0].map(h => String(h || '').trim());
+    const colType = headers.indexOf('種別') + 1 || 6;
+    const colBilling = headers.indexOf('請求金額(税抜)') + 1;
+    const colFee = (headers.indexOf('支払金額(税抜)') !== -1 ? headers.indexOf('支払金額(税抜)') : headers.indexOf('金額(税抜)')) + 1 || 8;
+    const colRemote = headers.indexOf('遠方手当(税込)') + 1;
+    const colHighway = headers.indexOf('立替高速代(税込)') + 1;
+    const colExpense = headers.indexOf('立替経費(税込)') + 1;
+    const colOther = headers.indexOf('その他支払(税抜)') + 1;
+    const colExpTotal = headers.indexOf('経費合計') + 1;
+    const colPayTotal = headers.indexOf('支払合計') + 1;
+
+    // 種別列が変更された場合、請求金額(税抜)・支払金額(税抜)を自動入力
+    if (startCol <= colType && endCol >= colType) {
       for (let r = startRow; r < startRow + numRows; r++) {
         if (r < 2) continue;
-        const typeVal = String(sheet.getRange(r, 6).getValue() || '').replace(/[\\s　]+/g, '').trim();
-        if (isNewLayout) {
-          const billingExclCell = sheet.getRange(r, 8);
-          const billingInclCell = sheet.getRange(r, 9);
-          const feeCell = sheet.getRange(r, 10);
+        const typeVal = String(sheet.getRange(r, colType).getValue() || '').replace(/[\\s　]+/g, '').trim();
 
+        if (colBilling > 0) {
+          const billingExclCell = sheet.getRange(r, colBilling);
           if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_BILLING_MAP, typeVal)) {
-            const bExcl = TYPE_DEFAULT_BILLING_MAP[typeVal];
-            billingExclCell.setValue(bExcl);
+            billingExclCell.setValue(TYPE_DEFAULT_BILLING_MAP[typeVal]);
             billingExclCell.setNumberFormat('¥#,##0');
-            billingInclCell.setValue(Math.floor(bExcl * 1.1));
-            billingInclCell.setNumberFormat('¥#,##0');
           } else if (typeVal === 'その他') {
             billingExclCell.setNumberFormat('¥#,##0');
-            billingInclCell.setNumberFormat('¥#,##0');
           }
+        }
 
-          if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE_MAP, typeVal)) {
-            feeCell.setValue(TYPE_DEFAULT_FEE_MAP[typeVal]);
-            feeCell.setNumberFormat('¥#,##0');
-          } else if (typeVal === 'その他') {
-            feeCell.setNumberFormat('¥#,##0');
-          }
-        } else {
-          const feeCell = sheet.getRange(r, 8);
+        if (colFee > 0) {
+          const feeCell = sheet.getRange(r, colFee);
           if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE_MAP, typeVal)) {
             feeCell.setValue(TYPE_DEFAULT_FEE_MAP[typeVal]);
             feeCell.setNumberFormat('¥#,##0');
@@ -2928,19 +2953,21 @@ function onEdit(e) {
       }
     }
 
-    // H列(8): 「その他」などで請求金額(税抜)を手入力した場合に請求金額(税込)を自動更新
-    if (isNewLayout && startCol <= 8 && endCol >= 8) {
+    // 種別・金額・経費列が編集された場合、経費合計と支払合計を自動更新
+    const watchCols = [colType, colBilling, colFee, colRemote, colHighway, colExpense, colOther].filter(c => c > 0);
+    const minWatch = Math.min.apply(null, watchCols);
+    const maxWatch = Math.max.apply(null, watchCols);
+    if (startCol <= maxWatch && endCol >= minWatch) {
       for (let r = startRow; r < startRow + numRows; r++) {
         if (r < 2) continue;
-        const rawB = sheet.getRange(r, 8).getValue();
-        const cleanedB = String(rawB || '').replace(/[,¥￥\\s　円]/g, '');
-        const numB = Number(cleanedB);
-        if (isFinite(numB)) {
-          sheet.getRange(r, 8).setNumberFormat('¥#,##0');
-          const inclCell = sheet.getRange(r, 9);
-          inclCell.setValue(Math.floor(numB * 1.1));
-          inclCell.setNumberFormat('¥#,##0');
-        }
+        const feeVal = colFee > 0 ? toCleanNumber(sheet.getRange(r, colFee).getValue()) : 0;
+        const remote = colRemote > 0 ? toCleanNumber(sheet.getRange(r, colRemote).getValue()) : 0;
+        const highway = colHighway > 0 ? toCleanNumber(sheet.getRange(r, colHighway).getValue()) : 0;
+        const expense = colExpense > 0 ? toCleanNumber(sheet.getRange(r, colExpense).getValue()) : 0;
+        const other = colOther > 0 ? toCleanNumber(sheet.getRange(r, colOther).getValue()) : 0;
+        const totals = calcPaymentTotals(feeVal, remote, highway, expense, other);
+        if (colExpTotal > 0) sheet.getRange(r, colExpTotal).setValue(totals.expTotal).setNumberFormat('¥#,##0');
+        if (colPayTotal > 0) sheet.getRange(r, colPayTotal).setValue(totals.payTotal).setNumberFormat('¥#,##0');
       }
     }
   } catch (err) {
@@ -2954,94 +2981,89 @@ function doGet(e) {
     const recSheet = getOrCreateRecordsSheet(ss);
     const staffSheet = findStaffSheet(ss);
 
-    const toNum = (v) => {
-      if (typeof v === 'number') return isFinite(v) ? v : 0;
-      const cleaned = String(v || '').replace(/[,¥￥\\s　円]/g, '');
-      const n = Number(cleaned);
-      return isFinite(n) ? n : 0;
-    };
-
     const records = [];
     if (recSheet && recSheet.getLastRow() > 1) {
       const lastRow = recSheet.getLastRow();
-      const maxCols = Math.max(20, recSheet.getLastColumn());
+      const maxCols = Math.max(RECORD_HEADERS.length, recSheet.getLastColumn());
       const headers = recSheet.getRange(1, 1, 1, maxCols).getValues()[0].map(h => String(h || '').trim());
-      const isNewLayout = headers.indexOf('請求金額(税抜)') !== -1;
+      const idxOf = (name, fallback) => {
+        const i = headers.indexOf(name);
+        return i !== -1 ? i : fallback;
+      };
+
+      const iPcj = idxOf('PCJNo.', 0);
+      const iLocker = idxOf('ロッカー名', 1);
+      const iAddr = idxOf('住所', 2);
+      const iArea = idxOf('エリア', 3);
+      const iStaff = idxOf('担当者', 4);
+      const iType = idxOf('種別', 5);
+      const iDate = idxOf('実施日', 6);
+      const iBilling = headers.indexOf('請求金額(税抜)');
+      const iFee = headers.indexOf('支払金額(税抜)') !== -1 ? headers.indexOf('支払金額(税抜)') : idxOf('金額(税抜)', 7);
+      const iRemote = idxOf('遠方手当(税込)', iFee + 1);
+      const iHighway = idxOf('立替高速代(税込)', iFee + 2);
+      const iExpense = idxOf('立替経費(税込)', iFee + 3);
+      const iOther = idxOf('その他支払(税抜)', iFee + 4);
+      const iExpTotal = idxOf('経費合計', iFee + 5);
+      const iPayTotal = headers.indexOf('支払合計');
+      const iRemarks = headers.indexOf('特記事項');
+      const iId = idxOf('ID', maxCols - 2);
+      const iUpdated = idxOf('更新日時', maxCols - 1);
+
       const values = recSheet.getRange(2, 1, lastRow - 1, maxCols).getValues();
       values.forEach((row, idx) => {
-        if (!row[0] && !row[1] && !row[4] && !row[6]) return;
-        const typeStr = String(row[5] || '').trim();
-        if (isNewLayout) {
-          const resolvedBilling = getAutoBillingByType(typeStr, row[7]);
-          const resolvedFee = getAutoFeeByType(typeStr, row[9]);
-          records.push({
-            pcjNo: String(row[0] || ''),
-            lockerName: String(row[1] || ''),
-            address: String(row[2] || ''),
-            area: String(row[3] || ''),
-            staff: String(row[4] || ''),
-            type: typeStr,
-            date: row[6] instanceof Date ? Utilities.formatDate(row[6], 'Asia/Tokyo', 'yyyy-MM-dd') : String(row[6] || ''),
-            billingExcl: resolvedBilling,
-            billingIncl: Math.floor(resolvedBilling * 1.1),
-            fee: resolvedFee,
-            expRemote: toNum(row[10]),
-            expHighway: toNum(row[11]),
-            expExpense: toNum(row[12]),
-            expOther: toNum(row[13]),
-            payExpenseExcl: toNum(row[14]),
-            payTotalExcl: toNum(row[15]),
-            payTotalIncl: toNum(row[16]),
-            remarks: String(row[17] || ''),
-            id: String(row[18] || ('sheet_row_' + (idx + 2))),
-            updatedAt: String(row[19] || '')
-          });
-        } else {
-          const resolvedBilling = getAutoBillingByType(typeStr, 0);
-          const resolvedFee = getAutoFeeByType(typeStr, row[7]);
-          records.push({
-            pcjNo: String(row[0] || ''),
-            lockerName: String(row[1] || ''),
-            address: String(row[2] || ''),
-            area: String(row[3] || ''),
-            staff: String(row[4] || ''),
-            type: typeStr,
-            date: row[6] instanceof Date ? Utilities.formatDate(row[6], 'Asia/Tokyo', 'yyyy-MM-dd') : String(row[6] || ''),
-            billingExcl: resolvedBilling,
-            billingIncl: Math.floor(resolvedBilling * 1.1),
-            fee: resolvedFee,
-            expRemote: toNum(row[8]),
-            expHighway: toNum(row[9]),
-            expExpense: toNum(row[10]),
-            expOther: toNum(row[11]),
-            expTotal: toNum(row[12]),
-            remarks: '',
-            id: String(row[13] || ('sheet_row_' + (idx + 2))),
-            updatedAt: String(row[14] || '')
-          });
-        }
+        if (!row[iPcj] && !row[iLocker] && !row[iStaff] && !row[iDate]) return;
+        const typeStr = String(row[iType] || '').trim();
+        const dateStr = row[iDate] instanceof Date ? Utilities.formatDate(row[iDate], 'Asia/Tokyo', 'yyyy-MM-dd') : String(row[iDate] || '');
+
+        const resolvedBilling = getAutoBillingByType(typeStr, iBilling !== -1 ? row[iBilling] : 0);
+        const resolvedFee = getAutoFeeByType(typeStr, iFee !== -1 ? row[iFee] : 0);
+        const remote = iRemote !== -1 ? toCleanNumber(row[iRemote]) : 0;
+        const highway = iHighway !== -1 ? toCleanNumber(row[iHighway]) : 0;
+        const expense = iExpense !== -1 ? toCleanNumber(row[iExpense]) : 0;
+        const other = iOther !== -1 ? toCleanNumber(row[iOther]) : 0;
+        const totals = calcPaymentTotals(resolvedFee, remote, highway, expense, other);
+
+        records.push({
+          pcjNo: String(row[iPcj] || ''),
+          lockerName: String(row[iLocker] || ''),
+          address: String(row[iAddr] || ''),
+          area: String(row[iArea] || ''),
+          staff: String(row[iStaff] || ''),
+          type: typeStr,
+          date: dateStr,
+          billingExcl: resolvedBilling,
+          fee: resolvedFee,
+          expRemote: remote,
+          expHighway: highway,
+          expExpense: expense,
+          expOther: other,
+          expTotal: (iExpTotal !== -1 ? toCleanNumber(row[iExpTotal]) : 0) || totals.expTotal,
+          payTotalIncl: (iPayTotal !== -1 ? toCleanNumber(row[iPayTotal]) : 0) || totals.payTotal,
+          remarks: iRemarks !== -1 ? String(row[iRemarks] || '') : '',
+          id: String((iId !== -1 ? row[iId] : '') || ('sheet_row_' + (idx + 2))),
+          updatedAt: iUpdated !== -1 ? String(row[iUpdated] || '') : ''
+        });
       });
     }
 
     const staffList = [];
     if (staffSheet && staffSheet.getLastRow() > 1) {
-      const sLastCol = Math.max(3, staffSheet.getLastColumn());
-      const headerRow = staffSheet.getRange(1, 1, 1, sLastCol).getValues()[0].map(h => String(h || '').trim());
-      let areaCol = headerRow.findIndex(h => h.indexOf('エリア') !== -1);
-      let nameCol = headerRow.findIndex(h => h.indexOf('担当') !== -1 || h.indexOf('氏名') !== -1 || h.indexOf('名前') !== -1);
-      let bankCol = headerRow.findIndex(h => h.indexOf('振込') !== -1 || h.indexOf('口座') !== -1 || h.indexOf('備考') !== -1);
-      if (areaCol === -1) areaCol = 0;
-      if (nameCol === -1) nameCol = 1;
-      if (bankCol === -1) bankCol = 2;
+      const sLastRow = staffSheet.getLastRow();
+      const sMaxCols = Math.max(3, staffSheet.getLastColumn());
+      const sHeaders = staffSheet.getRange(1, 1, 1, sMaxCols).getValues()[0].map(h => String(h || '').trim());
+      const iSArea = sHeaders.indexOf('エリア') !== -1 ? sHeaders.indexOf('エリア') : 0;
+      const iSName = sHeaders.indexOf('担当者名') !== -1 ? sHeaders.indexOf('担当者名') : (sHeaders.indexOf('担当者') !== -1 ? sHeaders.indexOf('担当者') : 1);
+      const iSBank = sHeaders.indexOf('振込先口座') !== -1 ? sHeaders.indexOf('振込先口座') : (sHeaders.indexOf('振込先') !== -1 ? sHeaders.indexOf('振込先') : 2);
 
-      const sValues = staffSheet.getRange(2, 1, staffSheet.getLastRow() - 1, sLastCol).getValues();
+      const sValues = staffSheet.getRange(2, 1, sLastRow - 1, sMaxCols).getValues();
       sValues.forEach(row => {
-        const nameVal = String(row[nameCol] || '').trim();
-        if (!nameVal) return;
+        const name = String(row[iSName] || '').trim();
+        if (!name) return;
         staffList.push({
-          area: String(row[areaCol] || '').trim(),
-          name: nameVal,
-          bank: String(row[bankCol] || '').trim()
+          area: String(row[iSArea] || '').trim(),
+          name,
+          bank: String(row[iSBank] || '').trim()
         });
       });
     }
@@ -3068,32 +3090,19 @@ function doPost(e) {
 
     const recSheet = getOrCreateRecordsSheet(ss);
     recSheet.clearContents();
-
-    const headers = [
-      'PCJNo.', 'ロッカー名', '住所', 'エリア', '担当者', '種別', '実施日',
-      '請求金額(税抜)', '請求金額(税込)',
-      '支払報酬(税抜)', '遠方手当(税込)', '立替高速代(税込)', '立替経費(税込)', 'その他支払(税抜)',
-      '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項',
-      'ID', '更新日時'
-    ];
-    recSheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    recSheet.getRange(1, 1, 1, RECORD_HEADERS.length).setValues([RECORD_HEADERS]);
 
     const records = payload.records || [];
     if (records.length > 0) {
       const rows = records.map(r => {
         const typeStr = String(r.type || '').trim();
         const billingExcl = getAutoBillingByType(typeStr, r.billingExcl);
-        const billingIncl = Math.floor(billingExcl * 1.1);
         const feeVal = getAutoFeeByType(typeStr, r.fee);
-        const remote = Number(r.expRemote) || 0;
-        const highway = Number(r.expHighway) || 0;
-        const expense = Number(r.expExpense) || 0;
-        const other = Number(r.expOther) || 0;
-        const taxInclExp = remote + highway + expense;
-        const payExpenseExcl = Math.round(taxInclExp / 1.1) + other;
-        const payTotalExcl = feeVal + payExpenseExcl;
-        const taxableSub = feeVal + other;
-        const payTotalIncl = taxableSub + Math.floor(taxableSub * 0.1) + taxInclExp;
+        const remote = toCleanNumber(r.expRemote);
+        const highway = toCleanNumber(r.expHighway);
+        const expense = toCleanNumber(r.expExpense);
+        const other = toCleanNumber(r.expOther);
+        const totals = calcPaymentTotals(feeVal, remote, highway, expense, other);
 
         return [
           r.pcjNo || '',
@@ -3104,22 +3113,20 @@ function doPost(e) {
           typeStr,
           r.date || '',
           billingExcl,
-          billingIncl,
           feeVal,
           remote,
           highway,
           expense,
           other,
-          payExpenseExcl,
-          payTotalExcl,
-          payTotalIncl,
+          totals.expTotal,
+          totals.payTotal,
           r.remarks || '',
           r.id || '',
           r.updatedAt || ''
         ];
       });
-      recSheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
-      recSheet.getRange(2, 8, rows.length, 10).setNumberFormat('¥#,##0');
+      recSheet.getRange(2, 1, rows.length, RECORD_HEADERS.length).setValues(rows);
+      recSheet.getRange(2, 8, rows.length, 8).setNumberFormat('¥#,##0');
     }
 
     if (Array.isArray(payload.staffList)) {
@@ -3435,54 +3442,67 @@ function doPost(e) {
       // 1. KPI集計
       let totalCount = targetRecords.length;
       let emergencyCount = 0;
+      let sumBillingExcl = 0;
+      let sumBillingIncl = 0;
       let sumFee = 0;
       let sumRemote = 0;
       let sumHighway = 0;
       let sumExpense = 0;
       let sumOther = 0;
+      let sumPayExpenseExcl = 0;
+      let sumPayTotalExcl = 0;
+      let sumPayTotalIncl = 0;
 
       const typeStats = {
-        '緊急': { count: 0, fee: 0, color: '#e11d48', badgeBg: 'bg-rose-500' },
-        '通常': { count: 0, fee: 0, color: '#2563eb', badgeBg: 'bg-blue-600' },
-        '定期点検': { count: 0, fee: 0, color: '#059669', badgeBg: 'bg-emerald-600' },
-        'その他': { count: 0, fee: 0, color: '#64748b', badgeBg: 'bg-slate-500' }
+        '緊急': { count: 0, fee: 0, billingExcl: 0, color: '#e11d48', badgeBg: 'bg-rose-500' },
+        '通常': { count: 0, fee: 0, billingExcl: 0, color: '#2563eb', badgeBg: 'bg-blue-600' },
+        '定期点検': { count: 0, fee: 0, billingExcl: 0, color: '#059669', badgeBg: 'bg-emerald-600' },
+        'その他': { count: 0, fee: 0, billingExcl: 0, color: '#64748b', badgeBg: 'bg-slate-500' }
       };
 
       const areaStats = {};
       AREA_ORDER.forEach(a => {
-        areaStats[a] = { count: 0, fee: 0, expense: 0 };
+        areaStats[a] = { count: 0, billingExcl: 0, fee: 0, expenseExcl: 0, payTotalExcl: 0 };
       });
 
       const staffMap = {};
       const lockerMap = {};
 
       targetRecords.forEach(r => {
-        const fee = parseAmount(r.fee);
+        const fin = calculateRecordFinancials(r);
+        const fee = fin.payRewardExcl;
         const remote = parseAmount(r.expRemote);
         const highway = parseAmount(r.expHighway);
         const expense = parseAmount(r.expExpense);
         const other = parseAmount(r.expOther);
-        const expSum = remote + highway + expense + other;
         const typeLabel = normalizeTypeLabel(r.type) || 'その他';
         const areaName = getResolvedArea(r);
         const staffName = String(r.staff || '未設定').trim() || '未設定';
         const lockerKey = `${r.pcjNo ? r.pcjNo + ' ' : ''}${r.lockerName || '名称未設定'}`.trim();
 
+        sumBillingExcl += fin.billingExcl;
+        sumBillingIncl += fin.billingIncl;
         sumFee += fee;
         sumRemote += remote;
         sumHighway += highway;
         sumExpense += expense;
         sumOther += other;
+        sumPayExpenseExcl += fin.payExpenseExcl;
+        sumPayTotalExcl += fin.payTotalExcl;
+        sumPayTotalIncl += fin.payTotalIncl;
         if (typeLabel === '緊急') emergencyCount += 1;
 
         const tKey = Object.prototype.hasOwnProperty.call(typeStats, typeLabel) ? typeLabel : 'その他';
         typeStats[tKey].count += 1;
         typeStats[tKey].fee += fee;
+        typeStats[tKey].billingExcl += fin.billingExcl;
 
         if (areaStats[areaName]) {
           areaStats[areaName].count += 1;
+          areaStats[areaName].billingExcl += fin.billingExcl;
           areaStats[areaName].fee += fee;
-          areaStats[areaName].expense += expSum;
+          areaStats[areaName].expenseExcl += fin.payExpenseExcl;
+          areaStats[areaName].payTotalExcl += fin.payTotalExcl;
         }
 
         if (!staffMap[staffName]) {
@@ -3491,14 +3511,18 @@ function doPost(e) {
             area: areaName || '-',
             count: 0,
             emergency: 0,
+            billingExcl: 0,
             fee: 0,
-            expense: 0
+            expenseExcl: 0,
+            payTotalExcl: 0
           };
         }
         staffMap[staffName].count += 1;
         if (typeLabel === '緊急') staffMap[staffName].emergency += 1;
+        staffMap[staffName].billingExcl += fin.billingExcl;
         staffMap[staffName].fee += fee;
-        staffMap[staffName].expense += expSum;
+        staffMap[staffName].expenseExcl += fin.payExpenseExcl;
+        staffMap[staffName].payTotalExcl += fin.payTotalExcl;
 
         if (!lockerMap[lockerKey]) {
           lockerMap[lockerKey] = {
@@ -3512,32 +3536,45 @@ function doPost(e) {
         if (typeLabel === '緊急') lockerMap[lockerKey].emergency += 1;
       });
 
-      const totalExpense = sumRemote + sumHighway + sumExpense + sumOther;
-      const grandTotal = sumFee + totalExpense;
-      const taxAmount = Math.floor((sumFee + sumOther) * 0.1);
-      const taxInclTotal = grandTotal + taxAmount;
+      const totalExpenseRaw = sumRemote + sumHighway + sumExpense + sumOther;
+      const grossProfitExcl = sumBillingExcl - sumPayTotalExcl;
+      const profitMargin = sumBillingExcl > 0 ? ((grossProfitExcl / sumBillingExcl) * 100).toFixed(1) : '0.0';
       const emergencyRate = totalCount > 0 ? ((emergencyCount / totalCount) * 100).toFixed(1) : '0.0';
+      const avgBilling = totalCount > 0 ? Math.round(sumBillingExcl / totalCount) : 0;
       const avgFee = totalCount > 0 ? Math.round(sumFee / totalCount) : 0;
-      const avgExp = totalCount > 0 ? Math.round(totalExpense / totalCount) : 0;
+      const avgExp = totalCount > 0 ? Math.round(sumPayExpenseExcl / totalCount) : 0;
 
       document.getElementById('dash-kpi-count').textContent = `${totalCount.toLocaleString()}件`;
       document.getElementById('dash-kpi-emergency-rate').textContent = `緊急対応: ${emergencyCount}件（${emergencyRate}%）`;
+
+      document.getElementById('dash-kpi-billing-excl').textContent = `¥${sumBillingExcl.toLocaleString()}`;
+      document.getElementById('dash-kpi-avg-billing').textContent = `平均請求単価: ¥${avgBilling.toLocaleString()} / 件（税込: ¥${sumBillingIncl.toLocaleString()}）`;
+
+      const marginEl = document.getElementById('dash-kpi-profit-margin');
+      if (marginEl) {
+        marginEl.textContent = `${profitMargin}%`;
+        marginEl.classList.toggle('text-rose-600', grossProfitExcl < 0);
+        marginEl.classList.toggle('text-indigo-700', grossProfitExcl >= 0);
+      }
+      document.getElementById('dash-kpi-gross-profit').textContent = `粗利額(税抜): ${grossProfitExcl < 0 ? '-' : ''}¥${Math.abs(grossProfitExcl).toLocaleString()}`;
+
       document.getElementById('dash-kpi-fee').textContent = `¥${sumFee.toLocaleString()}`;
-      document.getElementById('dash-kpi-avg-fee').textContent = `平均作業単価: ¥${avgFee.toLocaleString()} / 件`;
-      document.getElementById('dash-kpi-expense').textContent = `¥${totalExpense.toLocaleString()}`;
-      document.getElementById('dash-kpi-avg-exp').textContent = `1件あたり平均経費: ¥${avgExp.toLocaleString()}`;
-      document.getElementById('dash-kpi-total').textContent = `¥${grandTotal.toLocaleString()}`;
-      document.getElementById('dash-kpi-tax-incl').textContent = `税込換算参考額: ¥${taxInclTotal.toLocaleString()}`;
+      document.getElementById('dash-kpi-avg-fee').textContent = `平均報酬単価: ¥${avgFee.toLocaleString()} / 件`;
+      document.getElementById('dash-kpi-expense').textContent = `¥${sumPayExpenseExcl.toLocaleString()}`;
+      document.getElementById('dash-kpi-avg-exp').textContent = `1件あたり平均経費(税抜): ¥${avgExp.toLocaleString()}`;
+      document.getElementById('dash-kpi-total').textContent = `¥${sumPayTotalExcl.toLocaleString()}`;
+      document.getElementById('dash-kpi-tax-incl').textContent = `支払総額(税込): ¥${sumPayTotalIncl.toLocaleString()}`;
 
       // 2. 月別推移グラフ（直近12ヶ月）
       const monthlyMap = {};
       baseRecords.forEach(r => {
         const m = normalizeDateForInput(r.date).slice(0, 7);
         if (!/^\d{4}-\d{2}$/.test(m)) return;
-        if (!monthlyMap[m]) monthlyMap[m] = { month: m, count: 0, fee: 0, expense: 0 };
+        const fin = calculateRecordFinancials(r);
+        if (!monthlyMap[m]) monthlyMap[m] = { month: m, count: 0, billingExcl: 0, payTotalExcl: 0 };
         monthlyMap[m].count += 1;
-        monthlyMap[m].fee += parseAmount(r.fee);
-        monthlyMap[m].expense += getRecordExpenseTotal(r);
+        monthlyMap[m].billingExcl += fin.billingExcl;
+        monthlyMap[m].payTotalExcl += fin.payTotalExcl;
       });
 
       const sortedMonths = Object.keys(monthlyMap).sort().slice(-12);
@@ -3546,21 +3583,27 @@ function doPost(e) {
         if (sortedMonths.length === 0) {
           monthlyContainer.innerHTML = '<div class="w-full py-12 text-center text-xs text-slate-400">表示できる月別データがありません</div>';
         } else {
-          const maxMonthTotal = Math.max(...sortedMonths.map(m => monthlyMap[m].fee + monthlyMap[m].expense), 1);
+          const maxMonthVal = Math.max(
+            ...sortedMonths.map(m => Math.max(monthlyMap[m].billingExcl, monthlyMap[m].payTotalExcl)),
+            1
+          );
           monthlyContainer.innerHTML = sortedMonths.map(m => {
             const item = monthlyMap[m];
-            const total = item.fee + item.expense;
-            const feePct = Math.round((item.fee / maxMonthTotal) * 140);
-            const expPct = Math.round((item.expense / maxMonthTotal) * 140);
+            const billH = Math.round((item.billingExcl / maxMonthVal) * 135);
+            const payH = Math.round((item.payTotalExcl / maxMonthVal) * 135);
+            const mMargin = item.billingExcl > 0
+              ? (((item.billingExcl - item.payTotalExcl) / item.billingExcl) * 100).toFixed(1)
+              : '0.0';
             const isSelected = selectedMonth === m;
             return `
-              <button type="button" onclick="setDashboardMonth('${m}')" title="${m}: 合計 ¥${total.toLocaleString()}（${item.count}件）" class="flex-1 min-w-[44px] flex flex-col items-center group focus:outline-none">
-                <span class="text-[10px] font-bold text-slate-600 mb-1">${item.count}件</span>
-                <div class="w-7 sm:w-9 flex flex-col-reverse rounded-t-md overflow-hidden transition-transform group-hover:scale-105 ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}">
-                  <div style="height: ${Math.max(feePct, item.fee > 0 ? 4 : 0)}px" class="bg-slate-900 w-full"></div>
-                  <div style="height: ${Math.max(expPct, item.expense > 0 ? 4 : 0)}px" class="bg-amber-400 w-full"></div>
+              <button type="button" onclick="setDashboardMonth('${m}')" title="${m}: 請求(税抜) ¥${item.billingExcl.toLocaleString()} / 支払総額(税抜) ¥${item.payTotalExcl.toLocaleString()} / 利益率 ${mMargin}%（${item.count}件）" class="flex-1 min-w-[52px] flex flex-col items-center group focus:outline-none">
+                <span class="text-[10px] font-bold ${Number(mMargin) < 0 ? 'text-rose-600' : 'text-indigo-700'} mb-1">${mMargin}%</span>
+                <div class="flex items-end gap-1 transition-transform group-hover:scale-105 ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2 rounded-md p-0.5' : ''}">
+                  <div style="height: ${Math.max(billH, item.billingExcl > 0 ? 4 : 0)}px" class="w-3.5 sm:w-4 bg-emerald-600 rounded-t-sm"></div>
+                  <div style="height: ${Math.max(payH, item.payTotalExcl > 0 ? 4 : 0)}px" class="w-3.5 sm:w-4 bg-slate-800 rounded-t-sm"></div>
                 </div>
-                <span class="text-[10px] mt-2 font-semibold ${isSelected ? 'text-blue-600 font-bold' : 'text-slate-500'}">${m.slice(2).replace('-', '/')}</span>
+                <span class="text-[10px] mt-1.5 font-semibold ${isSelected ? 'text-blue-600 font-bold' : 'text-slate-500'}">${m.slice(2).replace('-', '/')}</span>
+                <span class="text-[9px] text-slate-400">${item.count}件</span>
               </button>
             `;
           }).join('');
@@ -3621,20 +3664,24 @@ function doPost(e) {
       // 4. エリア別実績分布
       const areaBarsEl = document.getElementById('dash-area-bars');
       if (areaBarsEl) {
-        const maxAreaCount = Math.max(...AREA_ORDER.map(a => areaStats[a].count), 1);
+        const maxAreaBilling = Math.max(...AREA_ORDER.map(a => areaStats[a].billingExcl), 1);
         areaBarsEl.innerHTML = AREA_ORDER.map(area => {
           const st = areaStats[area];
-          const barPct = st.count > 0 ? Math.max(Math.round((st.count / maxAreaCount) * 100), 4) : 0;
+          const barPct = st.billingExcl > 0 ? Math.max(Math.round((st.billingExcl / maxAreaBilling) * 100), 4) : 0;
+          const areaProfit = st.billingExcl - st.payTotalExcl;
+          const areaMargin = st.billingExcl > 0 ? ((areaProfit / st.billingExcl) * 100).toFixed(1) : '0.0';
           return `
             <div class="space-y-1">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold text-slate-800">${escapeHtml(area)}</span>
+              <div class="flex flex-wrap items-center justify-between gap-1 text-xs">
+                <span class="font-semibold text-slate-800">${escapeHtml(area)} <span class="text-slate-500 font-normal">(${st.count}件)</span></span>
                 <span class="text-slate-600">
-                  <strong class="text-slate-900">${st.count}件</strong> ／ 金額 ¥${st.fee.toLocaleString()} ／ 経費 ¥${st.expense.toLocaleString()}
+                  請求(税抜) <strong class="text-emerald-700">¥${st.billingExcl.toLocaleString()}</strong> ／
+                  支払(税抜) <strong class="text-slate-800">¥${st.payTotalExcl.toLocaleString()}</strong> ／
+                  利益率 <strong class="${areaProfit < 0 ? 'text-rose-600' : 'text-indigo-700'}">${areaMargin}%</strong>
                 </span>
               </div>
               <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                <div style="width: ${barPct}%" class="h-full bg-slate-900 rounded-full transition-all"></div>
+                <div style="width: ${barPct}%" class="h-full bg-emerald-600 rounded-full transition-all"></div>
               </div>
             </div>
           `;
@@ -3651,7 +3698,7 @@ function doPost(e) {
           { label: 'その他支払(税抜)', val: sumOther, color: 'bg-purple-600' }
         ];
         expBreakEl.innerHTML = expItems.map(item => {
-          const pct = totalExpense > 0 ? Math.round((item.val / totalExpense) * 100) : 0;
+          const pct = totalExpenseRaw > 0 ? Math.round((item.val / totalExpenseRaw) * 100) : 0;
           return `
             <div class="space-y-1">
               <div class="flex items-center justify-between text-xs">
@@ -3669,22 +3716,27 @@ function doPost(e) {
       // 6. 担当者別実績ランキング
       const staffTbody = document.getElementById('dash-staff-tbody');
       if (staffTbody) {
-        const sortedStaff = Object.values(staffMap).sort((a, b) => (b.fee + b.expense) - (a.fee + a.expense) || b.count - a.count);
+        const sortedStaff = Object.values(staffMap).sort((a, b) => b.billingExcl - a.billingExcl || b.count - a.count);
         if (sortedStaff.length === 0) {
-          staffTbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400">対象データがありません</td></tr>';
+          staffTbody.innerHTML = '<tr><td colspan="9" class="py-8 text-center text-slate-400">対象データがありません</td></tr>';
         } else {
-          staffTbody.innerHTML = sortedStaff.map((st, idx) => `
-            <tr class="hover:bg-slate-50 whitespace-nowrap">
-              <td class="py-2.5 px-3 font-bold text-slate-500">${idx + 1}</td>
-              <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(st.name)}</td>
-              <td class="py-2.5 px-3 text-slate-600">${escapeHtml(st.area)}</td>
-              <td class="py-2.5 px-3 text-right font-semibold">${st.count}件</td>
-              <td class="py-2.5 px-3 text-right text-rose-600 font-medium">${st.emergency}件</td>
-              <td class="py-2.5 px-3 text-right">¥${st.fee.toLocaleString()}</td>
-              <td class="py-2.5 px-3 text-right text-amber-700">¥${st.expense.toLocaleString()}</td>
-              <td class="py-2.5 px-3 text-right font-bold text-slate-900">¥${(st.fee + st.expense).toLocaleString()}</td>
-            </tr>
-          `).join('');
+          staffTbody.innerHTML = sortedStaff.map((st, idx) => {
+            const stProfit = st.billingExcl - st.payTotalExcl;
+            const stMargin = st.billingExcl > 0 ? ((stProfit / st.billingExcl) * 100).toFixed(1) : '0.0';
+            return `
+              <tr class="hover:bg-slate-50 whitespace-nowrap">
+                <td class="py-2.5 px-3 font-bold text-slate-500">${idx + 1}</td>
+                <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(st.name)}</td>
+                <td class="py-2.5 px-3 text-slate-600">${escapeHtml(st.area)}</td>
+                <td class="py-2.5 px-3 text-right font-semibold">${st.count}件</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">¥${st.billingExcl.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right">¥${st.fee.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right text-amber-700">¥${st.expenseExcl.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-slate-900">¥${st.payTotalExcl.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-bold ${stProfit < 0 ? 'text-rose-600' : 'text-indigo-700'}">${stMargin}%</td>
+              </tr>
+            `;
+          }).join('');
         }
       }
 
