@@ -354,9 +354,10 @@
     </section>
 
     <!-- ビュー2: 支払明細書作成 -->
-    <section id="view-statements" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 no-print">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <section id="view-statements" class="hidden space-y-4">
+      <!-- 上部フィルター＆操作バー -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 no-print">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 max-w-xl">
             <div>
               <label for="stmt-month" class="block text-xs font-semibold text-slate-700 mb-1">対象年月</label>
@@ -369,102 +370,257 @@
             </div>
             <div>
               <label for="stmt-staff" class="block text-xs font-semibold text-slate-700 mb-1">対象担当者</label>
-              <select id="stmt-staff" onchange="renderStatement()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+              <select id="stmt-staff" onchange="handleStatementStaffChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
                 <option value="">担当者を選択してください</option>
               </select>
             </div>
           </div>
-          <div class="flex gap-2">
-            <button type="button" onclick="window.print()" class="px-4 py-2.5 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-toggle-stmt-sidebar" onclick="toggleStatementSidebar()" class="px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition">
+              ✏️ 編集サイドバーを隠す
+            </button>
+            <button type="button" onclick="window.print()" class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition">
               🖨️ 印刷 / PDF保存
             </button>
           </div>
         </div>
       </div>
 
-      <!-- 明細書プレビュー用紙 -->
-      <div id="statement-printable" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10 max-w-4xl mx-auto space-y-6">
-        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start border-b-2 border-slate-900 pb-4 gap-4">
-          <div>
-            <h2 class="text-2xl font-bold text-slate-900 tracking-wider">支 払 明 細 書</h2>
-            <p id="stmt-period-label" class="text-sm text-slate-600 mt-1">対象期間：----年--月</p>
-          </div>
-          <div class="text-left sm:text-right text-xs text-slate-600 space-y-1">
-            <div id="stmt-issue-date">発行日：----年--月--日</div>
-            <div class="font-bold text-sm text-slate-900">PUDO実績管理システム</div>
-          </div>
-        </div>
+      <!-- 編集サイドバー ＋ 明細書プレビュー本体 -->
+      <div class="flex flex-col lg:flex-row gap-6 items-start">
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
-            <div class="text-xs text-slate-500 mb-1">お支払先</div>
-            <div id="stmt-recipient-name" class="text-lg font-bold text-slate-900">担当者未選択</div>
-            <div id="stmt-recipient-area" class="text-xs text-slate-600 mt-1">担当エリア：-</div>
-            <div id="stmt-recipient-bank" class="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">振込先情報：未登録</div>
+        <!-- 支払明細書 編集サイドバー（印刷時非表示） -->
+        <aside id="stmt-editor-sidebar" class="w-full lg:w-96 shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5 no-print lg:sticky lg:top-4 max-h-none lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">🛠️ 支払明細書の編集</h3>
+              <p class="text-[11px] text-slate-500">変更内容は右側の明細書へリアルタイム反映されます</p>
+            </div>
+            <button type="button" onclick="resetStatementSettings()" class="text-[11px] font-medium text-slate-500 hover:text-slate-800 underline">
+              初期値に戻す
+            </button>
           </div>
 
-          <div class="p-4 bg-slate-900 text-white rounded-xl flex flex-col justify-center">
-            <div class="text-xs text-slate-300">御支払金額合計（税込）</div>
-            <div id="stmt-grand-total" class="text-3xl font-bold mt-1">¥0</div>
-            <div id="stmt-breakdown-mini" class="text-xs text-slate-300 mt-2 leading-relaxed">
-              税抜対象: ¥0 ／ 消費税(10%): ¥0 ／ 税込経費等: ¥0
+          <!-- 1. 帳票基本情報 -->
+          <div class="space-y-3">
+            <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <span class="w-1.5 h-3.5 bg-slate-900 rounded-full inline-block"></span>
+              帳票ヘッダー・発行元
+            </div>
+            <div>
+              <label for="stmt-edit-title" class="block text-[11px] font-semibold text-slate-600 mb-1">書類タイトル</label>
+              <input type="text" id="stmt-edit-title" value="支 払 明 細 書" oninput="handleStatementMetaInput()" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900">
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="stmt-edit-issue-date" class="block text-[11px] font-semibold text-slate-600 mb-1">発行日</label>
+                <input type="date" id="stmt-edit-issue-date" oninput="handleStatementMetaInput()" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900">
+              </div>
+              <div>
+                <label for="stmt-edit-honorific" class="block text-[11px] font-semibold text-slate-600 mb-1">お支払先敬称</label>
+                <select id="stmt-edit-honorific" onchange="handleStatementMetaInput()" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                  <option value="様">様</option>
+                  <option value="御中">御中</option>
+                  <option value="">なし</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="stmt-edit-issuer" class="block text-[11px] font-semibold text-slate-600 mb-1">発行元名（会社名・屋号）</label>
+              <input type="text" id="stmt-edit-issuer" value="PUDO実績管理システム" oninput="handleStatementMetaInput()" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900">
+            </div>
+            <div>
+              <label for="stmt-edit-issuer-sub" class="block text-[11px] font-semibold text-slate-600 mb-1">発行元連絡先・登録番号など（任意）</label>
+              <textarea id="stmt-edit-issuer-sub" rows="2" placeholder="例：〒000-0000 東京都〇〇区... / TEL: 03-0000-0000" oninput="handleStatementMetaInput()" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900"></textarea>
             </div>
           </div>
-        </div>
 
-        <!-- 金額・経費内訳サマリー -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-center">
-          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-            <div class="text-[11px] text-slate-500">金額(税抜)</div>
-            <div id="stmt-sum-fee" class="text-sm font-bold text-slate-900 mt-0.5">¥0</div>
+          <!-- 2. お支払先・振込先情報 -->
+          <div class="space-y-2.5 pt-3 border-t border-slate-200">
+            <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <span class="w-1.5 h-3.5 bg-blue-600 rounded-full inline-block"></span>
+              お支払先・振込先口座
+            </div>
+            <div>
+              <label for="stmt-edit-bank" class="block text-[11px] font-semibold text-slate-600 mb-1">振込先口座情報</label>
+              <input type="text" id="stmt-edit-bank" placeholder="担当者を選択すると表示・編集できます" oninput="handleStatementBankInput()" class="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900">
+            </div>
+            <div class="flex justify-end">
+              <button type="button" onclick="saveStatementBankToStaffMaster()" class="px-3 py-1.5 text-[11px] font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg transition">
+                💾 振込先を担当者マスタへ保存
+              </button>
+            </div>
           </div>
-          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-            <div class="text-[11px] text-slate-500">その他支払(税抜)</div>
-            <div id="stmt-sum-other" class="text-sm font-bold text-slate-900 mt-0.5">¥0</div>
-          </div>
-          <div class="p-2.5 bg-blue-50 rounded-xl border border-blue-200">
-            <div class="text-[11px] text-blue-700 font-semibold">消費税(10%)</div>
-            <div id="stmt-sum-tax" class="text-sm font-bold text-blue-900 mt-0.5">¥0</div>
-          </div>
-          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-            <div class="text-[11px] text-slate-500">遠方手当(税込)</div>
-            <div id="stmt-sum-remote" class="text-sm font-bold text-slate-900 mt-0.5">¥0</div>
-          </div>
-          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-            <div class="text-[11px] text-slate-500">立替高速代(税込)</div>
-            <div id="stmt-sum-highway" class="text-sm font-bold text-slate-900 mt-0.5">¥0</div>
-          </div>
-          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-            <div class="text-[11px] text-slate-500">立替経費(税込)</div>
-            <div id="stmt-sum-expense" class="text-sm font-bold text-slate-900 mt-0.5">¥0</div>
-          </div>
-        </div>
 
-        <!-- 明細テーブル -->
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold whitespace-nowrap">
-                <th class="py-2.5 px-3">PCJNo.</th>
-                <th class="py-2.5 px-3">ロッカー名</th>
-                <th class="py-2.5 px-3">種別</th>
-                <th class="py-2.5 px-3">実施日</th>
-                <th class="py-2.5 px-3 text-right">金額(税抜)</th>
-                <th class="py-2.5 px-3 text-right">遠方手当(税込)</th>
-                <th class="py-2.5 px-3 text-right">立替高速代(税込)</th>
-                <th class="py-2.5 px-3 text-right">立替経費(税込)</th>
-                <th class="py-2.5 px-3 text-right">その他支払(税抜)</th>
-                <th class="py-2.5 px-3 text-right">行合計(税込)</th>
-              </tr>
-            </thead>
-            <tbody id="stmt-tbody" class="divide-y divide-slate-200">
-              <tr>
-                <td colspan="10" class="py-8 text-center text-slate-400">対象年月と担当者を選択してください</td>
-              </tr>
-            </tbody>
-            <tfoot id="stmt-tfoot" class="hidden bg-slate-50 border-t-2 border-slate-300 font-bold text-xs sm:text-sm">
-            </tfoot>
-          </table>
+          <!-- 3. 明細行の個別編集 -->
+          <div class="space-y-2.5 pt-3 border-t border-slate-200">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <span class="w-1.5 h-3.5 bg-amber-500 rounded-full inline-block"></span>
+                明細行の金額・内容編集
+              </div>
+              <span class="text-[10px] text-slate-400">行クリックでも選択可</span>
+            </div>
+
+            <div>
+              <label for="stmt-edit-record-select" class="block text-[11px] font-semibold text-slate-600 mb-1">編集する明細行を選択</label>
+              <select id="stmt-edit-record-select" onchange="loadRecordIntoStatementEditor(this.value)" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                <option value="">対象データを選択してください</option>
+              </select>
+            </div>
+
+            <div id="stmt-record-editor-fields" class="hidden space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">実施日</label>
+                  <input type="date" id="stmt-rec-date" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">種別</label>
+                  <select id="stmt-rec-type" onchange="handleStmtRecordTypeChange()" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white">
+                    <option value="緊急">緊急</option>
+                    <option value="通常">通常</option>
+                    <option value="定期点検">定期点検</option>
+                    <option value="その他">その他</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">ロッカー名</label>
+                <input type="text" id="stmt-rec-locker" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white">
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">金額(税抜)</label>
+                  <input type="number" id="stmt-rec-fee" min="0" step="1" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white text-right">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">その他支払(税抜)</label>
+                  <input type="number" id="stmt-rec-other" min="0" step="1" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white text-right">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">遠方手当(税込)</label>
+                  <input type="number" id="stmt-rec-remote" min="0" step="1" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white text-right">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">立替高速代(税込)</label>
+                  <input type="number" id="stmt-rec-highway" min="0" step="1" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white text-right">
+                </div>
+                <div class="col-span-2">
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">立替経費(税込)</label>
+                  <input type="number" id="stmt-rec-expense" min="0" step="1" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white text-right">
+                </div>
+              </div>
+
+              <button type="button" onclick="applyStatementRecordEdit()" class="w-full py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition shadow-sm">
+                ✓ この明細の変更を反映・保存
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. 備考・連絡事項 -->
+          <div class="space-y-2 pt-3 border-t border-slate-200">
+            <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <span class="w-1.5 h-3.5 bg-emerald-600 rounded-full inline-block"></span>
+              備考・お支払条件メモ
+            </div>
+            <textarea id="stmt-edit-notes" rows="3" placeholder="例：お振込予定日：翌月末日／振込手数料は弊社負担といたします。" oninput="handleStatementMetaInput()" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900"></textarea>
+          </div>
+        </aside>
+
+        <!-- 明細書プレビュー用紙 -->
+        <div id="statement-printable" class="flex-1 w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start border-b-2 border-slate-900 pb-4 gap-4">
+            <div>
+              <h2 id="stmt-title-display" class="text-2xl font-bold text-slate-900 tracking-wider">支 払 明 細 書</h2>
+              <p id="stmt-period-label" class="text-sm text-slate-600 mt-1">対象期間：----年--月</p>
+            </div>
+            <div class="text-left sm:text-right text-xs text-slate-600 space-y-1">
+              <div id="stmt-issue-date">発行日：----年--月--日</div>
+              <div id="stmt-issuer-display" class="font-bold text-sm text-slate-900">PUDO実績管理システム</div>
+              <div id="stmt-issuer-sub-display" class="hidden text-[11px] text-slate-500 whitespace-pre-line"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="text-xs text-slate-500 mb-1">お支払先</div>
+              <div id="stmt-recipient-name" class="text-lg font-bold text-slate-900">担当者未選択</div>
+              <div id="stmt-recipient-area" class="text-xs text-slate-600 mt-1">担当エリア：-</div>
+              <div id="stmt-recipient-bank" class="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">振込先情報：未登録</div>
+            </div>
+
+            <div class="p-4 bg-slate-900 text-white rounded-xl flex flex-col justify-center">
+              <div class="text-xs text-slate-300">御支払金額合計（税込）</div>
+              <div id="stmt-grand-total" class="text-3xl font-bold mt-1">¥0</div>
+              <div id="stmt-breakdown-mini" class="text-xs text-slate-300 mt-2 leading-relaxed">
+                税抜対象: ¥0 ／ 消費税(10%): ¥0 ／ 税込経費等: ¥0
+              </div>
+            </div>
+          </div>
+
+          <!-- 金額・経費内訳サマリー -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-center">
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="text-[11px] text-slate-500">金額(税抜)</div>
+              <div id="stmt-sum-fee" class="text-sm font-bold text-slate-900 mt-0.5">¥0</div>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="text-[11px] text-slate-500">その他支払(税抜)</div>
+              <div id="stmt-sum-other" class="text-sm font-bold text-slate-900 mt-0.5">¥0</div>
+            </div>
+            <div class="p-2.5 bg-blue-50 rounded-xl border border-blue-200">
+              <div class="text-[11px] text-blue-700 font-semibold">消費税(10%)</div>
+              <div id="stmt-sum-tax" class="text-sm font-bold text-blue-900 mt-0.5">¥0</div>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="text-[11px] text-slate-500">遠方手当(税込)</div>
+              <div id="stmt-sum-remote" class="text-sm font-bold text-slate-900 mt-0.5">¥0</div>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="text-[11px] text-slate-500">立替高速代(税込)</div>
+              <div id="stmt-sum-highway" class="text-sm font-bold text-slate-900 mt-0.5">¥0</div>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="text-[11px] text-slate-500">立替経費(税込)</div>
+              <div id="stmt-sum-expense" class="text-sm font-bold text-slate-900 mt-0.5">¥0</div>
+            </div>
+          </div>
+
+          <!-- 明細テーブル -->
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold whitespace-nowrap">
+                  <th class="py-2.5 px-3">PCJNo.</th>
+                  <th class="py-2.5 px-3">ロッカー名</th>
+                  <th class="py-2.5 px-3">種別</th>
+                  <th class="py-2.5 px-3">実施日</th>
+                  <th class="py-2.5 px-3 text-right">金額(税抜)</th>
+                  <th class="py-2.5 px-3 text-right">遠方手当(税込)</th>
+                  <th class="py-2.5 px-3 text-right">立替高速代(税込)</th>
+                  <th class="py-2.5 px-3 text-right">立替経費(税込)</th>
+                  <th class="py-2.5 px-3 text-right">その他支払(税抜)</th>
+                  <th class="py-2.5 px-3 text-right">行合計(税込)</th>
+                </tr>
+              </thead>
+              <tbody id="stmt-tbody" class="divide-y divide-slate-200">
+                <tr>
+                  <td colspan="10" class="py-8 text-center text-slate-400">対象年月と担当者を選択してください</td>
+                </tr>
+              </tbody>
+              <tfoot id="stmt-tfoot" class="hidden bg-slate-50 border-t-2 border-slate-300 font-bold text-xs sm:text-sm">
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- 備考欄（入力があるときのみ表示） -->
+          <div id="stmt-notes-box" class="hidden p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 space-y-1">
+            <div class="font-bold text-slate-800">【備考】</div>
+            <div id="stmt-notes-display" class="whitespace-pre-line leading-relaxed"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -684,7 +840,8 @@
       RECORDS: 'pudo_records_v3',
       STAFF: 'pudo_staff_v3',
       SHEET_URL: 'pudo_sheet_url_v3',
-      AUTO_PUSH: 'pudo_sheet_autopush_v3'
+      AUTO_PUSH: 'pudo_sheet_autopush_v3',
+      STMT_META: 'pudo_stmt_meta_v1'
     };
 
     // GASウェブアプリURL（設定不要で自動連携）
@@ -693,9 +850,737 @@
     let records = [];
     let staffList = [];
     let uidCounter = 1;
+    let statementCustomBankByStaff = {};
+    let selectedStmtRecordUid = '';
 
-    function createRuntimeUid() {
-      return `uid_${Date.now()}_${uidCounter++}`;
+    // ==========================================
+    // 2. 汎用ユーティリティ・通知・確認モーダル
+    // ==========================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseAmount(val) {
+      if (typeof val === 'number') return isFinite(val) ? Math.round(val) : 0;
+      const cleaned = String(val ?? '').replace(/[,¥￥\s　円]/g, '').trim();
+      if (!cleaned) return 0;
+      const num = Number(cleaned);
+      return isFinite(num) ? Math.round(num) : 0;
+    }
+
+    function normalizeTypeLabel(val) {
+      const s = String(val ?? '').replace(/[\s　]+/g, '').trim();
+      if (s === '緊急') return '緊急';
+      if (s === '通常') return '通常';
+      if (s === '定期点検' || s === '点検') return '定期点検';
+      if (s === 'その他') return 'その他';
+      return s;
+    }
+
+    function normalizeDateForInput(val) {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        const jst = new Date(val.getTime() + 9 * 60 * 60 * 1000);
+        return jst.toISOString().slice(0, 10);
+      }
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+
+      if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          const jst = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+          return jst.toISOString().slice(0, 10);
+        }
+        return str.slice(0, 10);
+      }
+
+      const slashMatch = str.match(/^(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
+      if (slashMatch) {
+        return `${slashMatch[1]}-${slashMatch[2].padStart(2, '0')}-${slashMatch[3].padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    function formatNowTimestamp() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${d} ${hh}:${mm}`;
+    }
+
+    function copyTextFallback(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {
+        console.error('コピーに失敗しました:', e);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colorMap = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all ${colorMap[type] || colorMap.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
+
+    function showConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      const titleEl = document.getElementById('confirm-title');
+      const msgEl = document.getElementById('confirm-message');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+      if (!modal) return;
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+    }
+
+    // ==========================================
+    // 3. エリア・都道府県・データ正規化
+    // ==========================================
+    function normalizeAreaName(area) {
+      const a = String(area ?? '').trim();
+      if (a === '関東' || a === '南関東') return '北関東';
+      if (a === '九州・沖縄') return '九州';
+      return a;
+    }
+
+    function getPrefectureInfoFromAddress(address) {
+      const addr = String(address ?? '').trim();
+      if (!addr) return null;
+      for (const pref of PREFECTURES) {
+        if (addr.startsWith(pref.name) || addr.includes(pref.name)) {
+          return pref;
+        }
+      }
+      for (const pref of PREFECTURES) {
+        const shortName = pref.name.replace(/(都|府|県)$/, '');
+        if (shortName.length >= 2 && addr.startsWith(shortName)) {
+          return pref;
+        }
+      }
+      return null;
+    }
+
+    function getResolvedArea(rec) {
+      const explicit = normalizeAreaName(rec?.area);
+      if (AREA_ORDER.includes(explicit)) return explicit;
+      const pref = getPrefectureInfoFromAddress(rec?.address);
+      return pref ? pref.area : explicit;
+    }
+
+    function getPrefectureCode(rec) {
+      const pref = getPrefectureInfoFromAddress(rec?.address);
+      return pref ? pref.code : 999;
+    }
+
+    function resolveRecordFee(type, rawFee) {
+      const normalizedType = normalizeTypeLabel(type);
+      if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE, normalizedType)) {
+        const parsed = parseAmount(rawFee);
+        return parsed > 0 ? parsed : TYPE_DEFAULT_FEE[normalizedType];
+      }
+      return parseAmount(rawFee);
+    }
+
+    function getRecordExpenseTotal(rec) {
+      return (
+        parseAmount(rec.expRemote) +
+        parseAmount(rec.expHighway) +
+        parseAmount(rec.expExpense) +
+        parseAmount(rec.expOther)
+      );
+    }
+
+    function normalizeRecordObject(raw, idx = 0) {
+      const r = raw || {};
+      const type = normalizeTypeLabel(r.type ?? r['種別'] ?? '');
+      const rawFee = r.fee ?? r['金額(税抜)'] ?? r['金額'] ?? 0;
+      const expRemote = parseAmount(r.expRemote ?? r['遠方手当(税込)'] ?? r['遠方手当'] ?? 0);
+      const expHighway = parseAmount(r.expHighway ?? r['立替高速代(税込)'] ?? r['立替高速代'] ?? 0);
+      const expExpense = parseAmount(r.expExpense ?? r['立替経費(税込)'] ?? r['立替経費'] ?? 0);
+      const expOther = parseAmount(r.expOther ?? r['その他支払(税抜)'] ?? r['その他支払'] ?? 0);
+      const fee = parseAmount(rawFee);
+      const address = String(r.address ?? r['住所'] ?? '').trim();
+      const area = normalizeAreaName(r.area ?? r['エリア'] ?? '') || (getPrefectureInfoFromAddress(address)?.area || '');
+
+      return {
+        _uid: `uid_${Date.now()}_${uidCounter++}_${idx}`,
+        id: String(r.id ?? r['ID'] ?? `rec_${Date.now()}_${idx}`).trim(),
+        pcjNo: String(r.pcjNo ?? r['PCJNo.'] ?? '').trim(),
+        lockerName: String(r.lockerName ?? r.site ?? r['ロッカー名'] ?? '').trim(),
+        address,
+        area,
+        staff: String(r.staff ?? r['担当者'] ?? '').trim(),
+        type,
+        date: normalizeDateForInput(r.date ?? r['実施日'] ?? ''),
+        fee,
+        expRemote,
+        expHighway,
+        expExpense,
+        expOther,
+        expTotal: expRemote + expHighway + expExpense + expOther,
+        updatedAt: String(r.updatedAt ?? r['更新日時'] ?? '').trim()
+      };
+    }
+
+    function normalizeStaffItem(raw) {
+      if (!raw) return null;
+      const name = String(raw.name ?? raw['担当者名'] ?? raw['担当者'] ?? '').trim();
+      if (!name) return null;
+      const area = normalizeAreaName(raw.area ?? raw['エリア'] ?? '');
+      const bank = String(raw.bank ?? raw['振込先口座'] ?? raw['振込先'] ?? '').trim();
+      return { area, name, bank };
+    }
+
+    // ==========================================
+    // 4. ローカルストレージ永続化・タブ切替
+    // ==========================================
+    function loadAppState() {
+      try {
+        const rawRecords = localStorage.getItem(STORAGE_KEYS.RECORDS);
+        if (rawRecords) {
+          const parsed = JSON.parse(rawRecords);
+          if (Array.isArray(parsed)) {
+            records = parsed.map((r, i) => normalizeRecordObject(r, i));
+          }
+        }
+      } catch (e) {
+        console.error('実績データの読込エラー:', e);
+        records = [];
+      }
+
+      try {
+        const rawStaff = localStorage.getItem(STORAGE_KEYS.STAFF);
+        if (rawStaff) {
+          const parsedStaff = JSON.parse(rawStaff);
+          if (Array.isArray(parsedStaff)) {
+            staffList = parsedStaff.map(normalizeStaffItem).filter(Boolean);
+          }
+        }
+      } catch (e) {
+        console.error('担当者マスタの読込エラー:', e);
+        staffList = [];
+      }
+    }
+
+    function saveRecords() {
+      try {
+        const serializable = records.map(({ _uid, ...rest }) => rest);
+        localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(serializable));
+      } catch (e) {
+        console.error('実績データの保存エラー:', e);
+      }
+    }
+
+    function saveStaff() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.STAFF, JSON.stringify(staffList));
+      } catch (e) {
+        console.error('担当者マスタの保存エラー:', e);
+      }
+    }
+
+    function switchView(viewName) {
+      const viewRecords = document.getElementById('view-records');
+      const viewStatements = document.getElementById('view-statements');
+      const tabRecords = document.getElementById('tab-records');
+      const tabStatements = document.getElementById('tab-statements');
+
+      if (viewName === 'statements') {
+        viewRecords.classList.add('hidden');
+        viewStatements.classList.remove('hidden');
+        tabRecords.className = 'tab-inactive px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 transition';
+        tabStatements.className = 'tab-active px-4 py-2 rounded-xl text-sm font-semibold transition';
+
+        refreshStaffSelectors();
+        const stmtStaff = document.getElementById('stmt-staff');
+        if (stmtStaff && !stmtStaff.value && stmtStaff.options.length > 1) {
+          stmtStaff.selectedIndex = 1;
+          handleStatementStaffChange();
+        } else {
+          renderStatement();
+        }
+      } else {
+        viewStatements.classList.add('hidden');
+        viewRecords.classList.remove('hidden');
+        tabRecords.className = 'tab-active px-4 py-2 rounded-xl text-sm font-semibold transition';
+        tabStatements.className = 'tab-inactive px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 transition';
+        renderRecords();
+      }
+    }
+
+    // ==========================================
+    // 5. 実績入力フォーム操作（自動判定・登録・編集・削除）
+    // ==========================================
+    function handleAddressInput() {
+      const addr = document.getElementById('input-address')?.value || '';
+      const pref = getPrefectureInfoFromAddress(addr);
+      if (pref) {
+        const areaSelect = document.getElementById('input-area');
+        if (areaSelect) areaSelect.value = pref.area;
+      }
+    }
+
+    function handleTypeChange() {
+      const typeVal = normalizeTypeLabel(document.getElementById('input-type')?.value || '');
+      const feeInput = document.getElementById('input-fee');
+      const badge = document.getElementById('fee-mode-badge');
+      if (!feeInput) return;
+
+      if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE, typeVal)) {
+        feeInput.value = TYPE_DEFAULT_FEE[typeVal];
+        feeInput.readOnly = true;
+        feeInput.classList.add('bg-slate-100');
+        feeInput.classList.remove('bg-white');
+        if (badge) badge.textContent = '自動入力';
+      } else if (typeVal === 'その他') {
+        feeInput.readOnly = false;
+        feeInput.classList.remove('bg-slate-100');
+        feeInput.classList.add('bg-white');
+        if (badge) badge.textContent = '手動入力';
+      } else {
+        feeInput.value = 0;
+        feeInput.readOnly = true;
+        feeInput.classList.add('bg-slate-100');
+        feeInput.classList.remove('bg-white');
+        if (badge) badge.textContent = '種別選択で自動入力';
+      }
+      updateLiveFormTotal();
+    }
+
+    function updateLiveFormTotal() {
+      const fee = parseAmount(document.getElementById('input-fee')?.value);
+      const remote = parseAmount(document.getElementById('input-exp-remote')?.value);
+      const highway = parseAmount(document.getElementById('input-exp-highway')?.value);
+      const expense = parseAmount(document.getElementById('input-exp-expense')?.value);
+      const other = parseAmount(document.getElementById('input-exp-other')?.value);
+      const expTotal = remote + highway + expense + other;
+      const grand = fee + expTotal;
+
+      const expEl = document.getElementById('form-live-expense');
+      const totEl = document.getElementById('form-live-total');
+      if (expEl) expEl.textContent = `経費合計: ¥${expTotal.toLocaleString()}`;
+      if (totEl) totEl.textContent = `総合計: ¥${grand.toLocaleString()}`;
+    }
+
+    function resetRecordForm() {
+      const form = document.getElementById('record-form');
+      if (form) form.reset();
+
+      document.getElementById('edit-record-id').value = '';
+      document.getElementById('edit-record-uid').value = '';
+      document.getElementById('input-type').value = '';
+      document.getElementById('input-fee').value = 0;
+      document.getElementById('input-exp-remote').value = 0;
+      document.getElementById('input-exp-highway').value = 0;
+      document.getElementById('input-exp-expense').value = 0;
+      document.getElementById('input-exp-other').value = 0;
+      document.getElementById('input-date').value = new Date().toISOString().slice(0, 10);
+
+      handleTypeChange();
+
+      document.getElementById('form-heading').textContent = '新規実績の登録';
+      const badge = document.getElementById('edit-mode-badge');
+      if (badge) badge.classList.add('hidden');
+      const cancelBtn = document.getElementById('btn-cancel-edit');
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+
+      const submitBtn = document.getElementById('btn-submit-record');
+      if (submitBtn) {
+        submitBtn.textContent = '実績を登録する';
+        submitBtn.classList.remove('bg-amber-600', 'hover:bg-amber-700');
+        submitBtn.classList.add('bg-slate-900', 'hover:bg-slate-800');
+      }
+    }
+
+    function editRecord(btn) {
+      const uid = btn?.dataset?.uid || '';
+      const id = btn?.dataset?.id || '';
+      const rec = records.find(r => (uid && r._uid === uid) || (id && r.id === id));
+      if (!rec) {
+        showToast('編集対象のデータが見つかりませんでした', 'error');
+        return;
+      }
+
+      document.getElementById('edit-record-id').value = rec.id || '';
+      document.getElementById('edit-record-uid').value = rec._uid || '';
+      document.getElementById('input-pcjno').value = rec.pcjNo || '';
+      document.getElementById('input-locker').value = rec.lockerName || '';
+      document.getElementById('input-address').value = rec.address || '';
+      document.getElementById('input-area').value = getResolvedArea(rec) || '';
+      document.getElementById('input-staff').value = rec.staff || '';
+
+      const typeSelect = document.getElementById('input-type');
+      const normalizedType = normalizeTypeLabel(rec.type);
+      Array.from(typeSelect.options).forEach(opt => {
+        opt.selected = opt.value === normalizedType;
+      });
+      typeSelect.value = normalizedType;
+
+      const dateInput = document.getElementById('input-date');
+      const formattedDate = normalizeDateForInput(rec.date);
+      dateInput.value = formattedDate;
+      dateInput.defaultValue = formattedDate;
+
+      const feeInput = document.getElementById('input-fee');
+      const savedFee = parseAmount(rec.fee);
+      feeInput.value = savedFee;
+      feeInput.defaultValue = String(savedFee);
+
+      const badge = document.getElementById('fee-mode-badge');
+      if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE, normalizedType)) {
+        feeInput.readOnly = true;
+        feeInput.classList.add('bg-slate-100');
+        feeInput.classList.remove('bg-white');
+        if (badge) badge.textContent = '自動入力';
+      } else {
+        feeInput.readOnly = false;
+        feeInput.classList.remove('bg-slate-100');
+        feeInput.classList.add('bg-white');
+        if (badge) badge.textContent = '手動入力';
+      }
+
+      document.getElementById('input-exp-remote').value = parseAmount(rec.expRemote);
+      document.getElementById('input-exp-highway').value = parseAmount(rec.expHighway);
+      document.getElementById('input-exp-expense').value = parseAmount(rec.expExpense);
+      document.getElementById('input-exp-other').value = parseAmount(rec.expOther);
+      updateLiveFormTotal();
+
+      document.getElementById('form-heading').textContent = '実績の編集';
+      document.getElementById('edit-mode-badge').classList.remove('hidden');
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+
+      const submitBtn = document.getElementById('btn-submit-record');
+      submitBtn.textContent = '変更内容を保存する';
+      submitBtn.classList.remove('bg-slate-900', 'hover:bg-slate-800');
+      submitBtn.classList.add('bg-amber-600', 'hover:bg-amber-700');
+
+      requestAnimationFrame(() => {
+        typeSelect.value = normalizedType;
+        feeInput.value = savedFee;
+        dateInput.value = formattedDate;
+        updateLiveFormTotal();
+      });
+
+      document.getElementById('record-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function deleteRecord(btn) {
+      const uid = btn?.dataset?.uid || '';
+      const id = btn?.dataset?.id || '';
+      const target = records.find(r => (uid && r._uid === uid) || (id && r.id === id));
+      if (!target) return;
+
+      showConfirmModal(
+        '実績データの削除',
+        `「${target.date} / ${target.lockerName}（${target.staff}）」を削除してもよろしいですか？`,
+        () => {
+          records = records.filter(r => r._uid !== target._uid);
+          if (document.getElementById('edit-record-uid').value === target._uid) {
+            resetRecordForm();
+          }
+          saveRecords();
+          refreshStaffSelectors();
+          renderRecords();
+          renderStatement();
+          showToast('実績を削除しました', 'info');
+
+          if (isAutoSyncEnabled() && getConfiguredSheetUrl()) {
+            syncToSpreadsheet(true);
+          }
+        }
+      );
+    }
+
+    function handleRecordSubmit(e) {
+      e.preventDefault();
+
+      const editUid = document.getElementById('edit-record-uid').value.trim();
+      const editId = document.getElementById('edit-record-id').value.trim();
+      const pcjNo = document.getElementById('input-pcjno').value.trim();
+      const lockerName = document.getElementById('input-locker').value.trim();
+      const address = document.getElementById('input-address').value.trim();
+      const area = normalizeAreaName(document.getElementById('input-area').value);
+      const staff = document.getElementById('input-staff').value.trim();
+      const type = normalizeTypeLabel(document.getElementById('input-type').value);
+      const date = document.getElementById('input-date').value;
+
+      if (!type) {
+        showToast('種別を選択してください', 'error');
+        return;
+      }
+
+      const fee = parseAmount(document.getElementById('input-fee').value);
+      const expRemote = parseAmount(document.getElementById('input-exp-remote').value);
+      const expHighway = parseAmount(document.getElementById('input-exp-highway').value);
+      const expExpense = parseAmount(document.getElementById('input-exp-expense').value);
+      const expOther = parseAmount(document.getElementById('input-exp-other').value);
+      const expTotal = expRemote + expHighway + expExpense + expOther;
+      const nowStr = formatNowTimestamp();
+
+      if (editUid) {
+        const idx = records.findIndex(r => r._uid === editUid);
+        if (idx !== -1) {
+          records[idx] = {
+            ...records[idx],
+            id: editId || records[idx].id,
+            pcjNo,
+            lockerName,
+            address,
+            area,
+            staff,
+            type,
+            date,
+            fee,
+            expRemote,
+            expHighway,
+            expExpense,
+            expOther,
+            expTotal,
+            updatedAt: nowStr
+          };
+          showToast('実績を更新しました', 'success');
+        }
+      } else {
+        const newRec = {
+          _uid: `uid_${Date.now()}_${uidCounter++}`,
+          id: `PUDO-${Date.now()}`,
+          pcjNo,
+          lockerName,
+          address,
+          area,
+          staff,
+          type,
+          date,
+          fee,
+          expRemote,
+          expHighway,
+          expExpense,
+          expOther,
+          expTotal,
+          updatedAt: nowStr
+        };
+        records.push(newRec);
+        showToast('新規実績を登録しました', 'success');
+      }
+
+      saveRecords();
+      refreshStaffSelectors();
+      resetRecordForm();
+      renderRecords();
+      renderStatement();
+
+      if (isAutoSyncEnabled() && getConfiguredSheetUrl()) {
+        syncToSpreadsheet(true);
+      }
+    }
+
+    // ==========================================
+    // 6. ソート・一覧描画・CSV/テキスト出力
+    // ==========================================
+    function compareRecords(a, b) {
+      const dateA = normalizeDateForInput(a.date) || '9999-99-99';
+      const dateB = normalizeDateForInput(b.date) || '9999-99-99';
+      if (dateA !== dateB) return dateA.localeCompare(dateB);
+
+      const areaIdxA = AREA_ORDER.indexOf(getResolvedArea(a));
+      const areaIdxB = AREA_ORDER.indexOf(getResolvedArea(b));
+      const rankAreaA = areaIdxA === -1 ? 99 : areaIdxA;
+      const rankAreaB = areaIdxB === -1 ? 99 : areaIdxB;
+      if (rankAreaA !== rankAreaB) return rankAreaA - rankAreaB;
+
+      const prefA = getPrefectureCode(a);
+      const prefB = getPrefectureCode(b);
+      if (prefA !== prefB) return prefA - prefB;
+
+      const staffCmp = String(a.staff || '').localeCompare(String(b.staff || ''), 'ja');
+      if (staffCmp !== 0) return staffCmp;
+
+      const typeRankA = TYPE_ORDER[normalizeTypeLabel(a.type)] || 99;
+      const typeRankB = TYPE_ORDER[normalizeTypeLabel(b.type)] || 99;
+      return typeRankA - typeRankB;
+    }
+
+    function getFilteredSortedRecords() {
+      const fMonth = document.getElementById('filter-month')?.value || '';
+      const fArea = document.getElementById('filter-area')?.value || '';
+      const fStaff = document.getElementById('filter-staff')?.value || '';
+      const fType = document.getElementById('filter-type')?.value || '';
+      const fKeyword = (document.getElementById('filter-keyword')?.value || '').trim().toLowerCase();
+
+      return records
+        .filter(r => {
+          const recDate = normalizeDateForInput(r.date);
+          if (fMonth && !recDate.startsWith(fMonth)) return false;
+          if (fArea && getResolvedArea(r) !== fArea) return false;
+          if (fStaff && String(r.staff || '').trim() !== fStaff) return false;
+          if (fType && normalizeTypeLabel(r.type) !== fType) return false;
+          if (fKeyword) {
+            const hay = `${r.pcjNo} ${r.lockerName} ${r.address} ${r.staff} ${r.id}`.toLowerCase();
+            if (!hay.includes(fKeyword)) return false;
+          }
+          return true;
+        })
+        .sort(compareRecords);
+    }
+
+    function renderRecords() {
+      const tbody = document.getElementById('records-tbody');
+      if (!tbody) return;
+
+      const filtered = getFilteredSortedRecords();
+
+      let sumFee = 0;
+      let sumExpense = 0;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="16" class="py-10 text-center text-slate-400">該当する実績データがありません</td></tr>';
+      } else {
+        tbody.innerHTML = filtered.map(r => {
+          const fee = parseAmount(r.fee);
+          const remote = parseAmount(r.expRemote);
+          const highway = parseAmount(r.expHighway);
+          const expense = parseAmount(r.expExpense);
+          const other = parseAmount(r.expOther);
+          const expTotal = remote + highway + expense + other;
+          const typeLabel = normalizeTypeLabel(r.type);
+          const displayDate = normalizeDateForInput(r.date) || r.date || '';
+          const resolvedArea = getResolvedArea(r);
+
+          sumFee += fee;
+          sumExpense += expTotal;
+
+          const typeBadgeClass =
+            typeLabel === '緊急' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+            typeLabel === '通常' ? 'bg-blue-50 text-blue-700 border-blue-200' :
+            typeLabel === '定期点検' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+            'bg-slate-100 text-slate-700 border-slate-200';
+
+          return `
+            <tr class="hover:bg-slate-50 transition whitespace-nowrap">
+              <td class="py-2.5 px-3 font-mono text-xs text-slate-700">${escapeHtml(r.pcjNo || '-')}</td>
+              <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(r.lockerName)}</td>
+              <td class="py-2.5 px-3 text-slate-600 max-w-xs truncate" title="${escapeHtml(r.address)}">${escapeHtml(r.address)}</td>
+              <td class="py-2.5 px-3 text-slate-700">${escapeHtml(resolvedArea || '-')}</td>
+              <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(r.staff)}</td>
+              <td class="py-2.5 px-3">
+                <span class="px-2 py-0.5 text-xs font-semibold rounded-full border ${typeBadgeClass}">${escapeHtml(typeLabel)}</span>
+              </td>
+              <td class="py-2.5 px-3 text-slate-700">${escapeHtml(displayDate)}</td>
+              <td class="py-2.5 px-3 text-right font-semibold text-slate-900">¥${fee.toLocaleString()}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600">¥${remote.toLocaleString()}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600">¥${highway.toLocaleString()}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600">¥${expense.toLocaleString()}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600">¥${other.toLocaleString()}</td>
+              <td class="py-2.5 px-3 text-right font-semibold text-amber-700">¥${expTotal.toLocaleString()}</td>
+              <td class="py-2.5 px-3 font-mono text-[11px] text-slate-400">${escapeHtml(r.id)}</td>
+              <td class="py-2.5 px-3 text-[11px] text-slate-400">${escapeHtml(r.updatedAt || '-')}</td>
+              <td class="py-2.5 px-3 text-center sticky right-0 z-10 bg-white shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" data-action="edit" data-uid="${escapeHtml(r._uid)}" data-id="${escapeHtml(r.id)}" class="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 transition">
+                    編集
+                  </button>
+                  <button type="button" data-action="delete" data-uid="${escapeHtml(r._uid)}" data-id="${escapeHtml(r.id)}" class="px-2.5 py-1 text-xs text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition">
+                    削除
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('stat-count').textContent = `${filtered.length}件`;
+      document.getElementById('stat-fee').textContent = `¥${sumFee.toLocaleString()}`;
+      document.getElementById('stat-expense').textContent = `¥${sumExpense.toLocaleString()}`;
+      document.getElementById('stat-total').textContent = `¥${(sumFee + sumExpense).toLocaleString()}`;
+    }
+
+    function copyReportSummary() {
+      const filtered = getFilteredSortedRecords();
+      if (filtered.length === 0) {
+        showToast('コピー対象の実績がありません', 'error');
+        return;
+      }
+      const lines = filtered.map(r => {
+        const d = normalizeDateForInput(r.date) || r.date;
+        return `・${d} [${getResolvedArea(r)}] ${r.staff} / ${r.pcjNo} ${r.lockerName}（${normalizeTypeLabel(r.type)}）金額:¥${parseAmount(r.fee).toLocaleString()} 経費:¥${getRecordExpenseTotal(r).toLocaleString()}`;
+      });
+      copyTextFallback(lines.join('\n'));
+      showToast(`${filtered.length}件の報告テキストをコピーしました`, 'success');
+    }
+
+    function exportCSV() {
+      const filtered = getFilteredSortedRecords();
+      if (filtered.length === 0) {
+        showToast('出力対象の実績がありません', 'error');
+        return;
+      }
+      const headers = [
+        'PCJNo.', 'ロッカー名', '住所', 'エリア', '担当者', '種別', '実施日',
+        '金額(税抜)', '遠方手当(税込)', '立替高速代(税込)', '立替経費(税込)', 'その他支払(税抜)',
+        '経費合計', 'ID', '更新日時'
+      ];
+      const escapeCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = filtered.map(r => [
+        r.pcjNo, r.lockerName, r.address, getResolvedArea(r), r.staff, normalizeTypeLabel(r.type),
+        normalizeDateForInput(r.date) || r.date, parseAmount(r.fee), parseAmount(r.expRemote),
+        parseAmount(r.expHighway), parseAmount(r.expExpense), parseAmount(r.expOther),
+        getRecordExpenseTotal(r), r.id, r.updatedAt
+      ].map(escapeCsv).join(','));
+
+      const csvContent = '\uFEFF' + [headers.map(escapeCsv).join(','), ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PUDO実績一覧_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSVファイルを出力しました', 'success');
     }
 
     function getConfiguredSheetUrl() {
@@ -709,843 +1594,221 @@
     }
 
     // ==========================================
-    // 2. データ正規化・ソートユーティリティ
+    // 7. 支払明細書描画・サイドバー編集
     // ==========================================
-    function parseAmount(val) {
-      if (typeof val === 'number') {
-        return Number.isFinite(val) ? Math.max(0, Math.round(val)) : 0;
-      }
-      if (val === null || val === undefined) return 0;
-      const cleaned = String(val).replace(/[,¥￥\s　円]/g, '');
-      const num = Number(cleaned);
-      return Number.isFinite(num) ? Math.max(0, Math.round(num)) : 0;
+    function normalizeStaffKey(name) {
+      return String(name || '').replace(/[\s　]+/g, '').trim();
     }
 
-    function normalizeTypeLabel(rawType) {
-      const s = String(rawType || '').replace(/^[\s　]+|[\s　]+$/g, '');
-      if (!s) return '';
-      if (s === '緊急' || s.includes('緊急')) return '緊急';
-      if (s === '定期点検' || s.includes('定期') || s.includes('点検')) return '定期点検';
-      if (s === '通常' || s.includes('通常')) return '通常';
-      if (s === 'その他' || s.includes('その他')) return 'その他';
-      return s;
-    }
-
-    function normalizeDateForInput(rawDate) {
-      if (rawDate === null || rawDate === undefined || rawDate === '') return '';
-      if (typeof rawDate === 'number' && Number.isFinite(rawDate) && rawDate > 20000 && rawDate < 100000) {
-        const utcMs = Math.round((rawDate - 25569) * 86400 * 1000) + 9 * 60 * 60 * 1000;
-        const dObj = new Date(utcMs);
-        const y = dObj.getUTCFullYear();
-        const m = String(dObj.getUTCMonth() + 1).padStart(2, '0');
-        const d = String(dObj.getUTCDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-      const str = String(rawDate).trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-        return str;
-      }
-      const match = str.match(/(\d{4})[\/\-年\.](\d{1,2})[\/\-月\.](\d{1,2})/);
-      if (match) {
-        return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
-      }
-      const parsedDate = new Date(str);
-      if (!Number.isNaN(parsedDate.getTime())) {
-        const jstMs = parsedDate.getTime() + 9 * 60 * 60 * 1000;
-        const jst = new Date(jstMs);
-        const y = jst.getUTCFullYear();
-        const m = String(jst.getUTCMonth() + 1).padStart(2, '0');
-        const d = String(jst.getUTCDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-      return str.slice(0, 10);
-    }
-
-    function detectPrefectureInfo(recordOrText) {
-      const text = typeof recordOrText === 'string'
-        ? recordOrText
-        : `${recordOrText?.address || ''} ${recordOrText?.lockerName || ''} ${recordOrText?.site || ''}`;
-      if (!text) return null;
-      for (const pref of PREFECTURES) {
-        if (text.includes(pref.name)) {
-          return pref;
-        }
-      }
-      return null;
-    }
-
-    function getResolvedArea(record) {
-      const rawArea = String(record?.area || '').trim();
-      if (rawArea === '関東' || rawArea === '南関東') return '北関東';
-      if (rawArea === '九州・沖縄') return '九州';
-      if (AREA_ORDER.includes(rawArea)) return rawArea;
-      const pref = detectPrefectureInfo(record);
-      return pref ? pref.area : rawArea;
-    }
-
-    function compareRecords(a, b) {
-      const dateA = normalizeDateForInput(a.date) || '9999-12-31';
-      const dateB = normalizeDateForInput(b.date) || '9999-12-31';
-      if (dateA !== dateB) return dateA.localeCompare(dateB);
-
-      const areaA = getResolvedArea(a);
-      const areaB = getResolvedArea(b);
-      const idxA = AREA_ORDER.indexOf(areaA);
-      const idxB = AREA_ORDER.indexOf(areaB);
-      const orderA = idxA === -1 ? 99 : idxA;
-      const orderB = idxB === -1 ? 99 : idxB;
-      if (orderA !== orderB) return orderA - orderB;
-
-      const prefA = detectPrefectureInfo(a);
-      const prefB = detectPrefectureInfo(b);
-      const codeA = prefA ? prefA.code : 999;
-      const codeB = prefB ? prefB.code : 999;
-      if (codeA !== codeB) return codeA - codeB;
-
-      const staffA = String(a.staff || '');
-      const staffB = String(b.staff || '');
-      const staffCmp = staffA.localeCompare(staffB, 'ja');
-      if (staffCmp !== 0) return staffCmp;
-
-      const typeOrderA = TYPE_ORDER[normalizeTypeLabel(a.type)] || 99;
-      const typeOrderB = TYPE_ORDER[normalizeTypeLabel(b.type)] || 99;
-      return typeOrderA - typeOrderB;
-    }
-
-    function formatNowTimestamp() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      return `${y}/${m}/${d} ${hh}:${mm}`;
-    }
-
-    // ==========================================
-    // 3. ストレージ読み書き
-    // ==========================================
-    function resolveRecordFee(type, rawFee) {
-      const normalizedType = normalizeTypeLabel(type);
-      const parsedFee = parseAmount(rawFee);
-      if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE, normalizedType)) {
-        return TYPE_DEFAULT_FEE[normalizedType];
-      }
-      return parsedFee;
-    }
-
-    function normalizeRecordObject(r, idx = 0) {
-      const rawType = r.type ?? r['種別'] ?? '';
-      const rawFee = r.fee ?? r['金額(税抜)'] ?? r['金額'] ?? '';
-      const rawDate = r.date ?? r['実施日'] ?? '';
-      const rawRemote = r.expRemote ?? r['遠方手当(税込)'] ?? r['遠方手当'] ?? 0;
-      const rawHighway = r.expHighway ?? r['立替高速代(税込)'] ?? r['立替高速代'] ?? 0;
-      const rawExpense = r.expExpense ?? r['立替経費(税込)'] ?? r['立替経費代'] ?? 0;
-      const rawOther = r.expOther ?? r['その他支払(税抜)'] ?? r['その他経費'] ?? 0;
-      const normalizedType = normalizeTypeLabel(rawType);
-
+    function getDefaultStatementMeta() {
       return {
-        ...r,
-        _uid: r._uid || createRuntimeUid(),
-        id: String(r.id ?? r['ID'] ?? `rec_${idx}_${Date.now()}`).trim(),
-        pcjNo: String(r.pcjNo ?? r['PCJNo.'] ?? '').trim(),
-        lockerName: String(r.lockerName ?? r['ロッカー名'] ?? r.site ?? '').trim(),
-        address: String(r.address ?? r['住所'] ?? '').trim(),
-        area: String(r.area ?? r['エリア'] ?? '').trim(),
-        staff: String(r.staff ?? r['担当者'] ?? '').trim(),
-        date: normalizeDateForInput(rawDate),
-        type: normalizedType,
-        fee: resolveRecordFee(normalizedType, rawFee),
-        expRemote: parseAmount(rawRemote),
-        expHighway: parseAmount(rawHighway),
-        expExpense: parseAmount(rawExpense),
-        expOther: parseAmount(rawOther),
-        updatedAt: String(r.updatedAt ?? r['更新日時'] ?? '').trim()
+        title: '支 払 明 細 書',
+        issueDate: new Date().toISOString().slice(0, 10),
+        honorific: '様',
+        issuer: 'PUDO実績管理システム',
+        issuerSub: '',
+        notes: ''
       };
     }
 
-    function loadAppState() {
+    function loadStatementMeta() {
+      const defaults = getDefaultStatementMeta();
+      let saved = {};
       try {
-        const savedRecords = localStorage.getItem(STORAGE_KEYS.RECORDS);
-        if (savedRecords) {
-          const parsed = JSON.parse(savedRecords);
-          if (Array.isArray(parsed)) {
-            records = parsed.map((r, idx) => normalizeRecordObject(r, idx));
-          }
-        }
+        const raw = localStorage.getItem(STORAGE_KEYS.STMT_META);
+        if (raw) saved = JSON.parse(raw) || {};
       } catch (e) {
-        console.error('実績データの読み込みに失敗しました:', e);
-        records = [];
+        saved = {};
       }
+      const meta = { ...defaults, ...saved };
+      const titleEl = document.getElementById('stmt-edit-title');
+      const issueEl = document.getElementById('stmt-edit-issue-date');
+      const honorificEl = document.getElementById('stmt-edit-honorific');
+      const issuerEl = document.getElementById('stmt-edit-issuer');
+      const issuerSubEl = document.getElementById('stmt-edit-issuer-sub');
+      const notesEl = document.getElementById('stmt-edit-notes');
 
-      try {
-        const savedStaff = localStorage.getItem(STORAGE_KEYS.STAFF);
-        if (savedStaff) {
-          const parsedStaff = JSON.parse(savedStaff);
-          if (Array.isArray(parsedStaff)) {
-            staffList = parsedStaff;
-          }
-        }
-      } catch (e) {
-        console.error('担当者マスタの読み込みに失敗しました:', e);
-        staffList = [];
-      }
+      if (titleEl) titleEl.value = meta.title;
+      if (issueEl) issueEl.value = meta.issueDate || defaults.issueDate;
+      if (honorificEl) honorificEl.value = meta.honorific ?? '様';
+      if (issuerEl) issuerEl.value = meta.issuer;
+      if (issuerSubEl) issuerSubEl.value = meta.issuerSub || '';
+      if (notesEl) notesEl.value = meta.notes || '';
     }
 
-    function saveRecords() {
-      try {
-        const cleanRecords = records.map(({ _uid, ...rest }) => rest);
-        localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(cleanRecords));
-      } catch (e) {
-        console.error('実績データの保存に失敗しました:', e);
-      }
-    }
-
-    function saveStaff() {
-      try {
-        localStorage.setItem(STORAGE_KEYS.STAFF, JSON.stringify(staffList));
-      } catch (e) {
-        console.error('担当者マスタの保存に失敗しました:', e);
-      }
-    }
-
-    function normalizeStaffArea(rawArea) {
-      const a = String(rawArea || '').trim();
-      if (!a) return '';
-      if (a === '関東' || a === '南関東') return '北関東';
-      if (a === '九州・沖縄') return '九州';
-      if (AREA_ORDER.includes(a)) return a;
-      const pref = detectPrefectureInfo(a);
-      return pref ? pref.area : a;
-    }
-
-    function normalizeStaffItem(item) {
-      if (!item || typeof item !== 'object') return null;
-      let area = normalizeStaffArea(item.area ?? item['エリア'] ?? item['担当エリア'] ?? '');
-      let name = String(item.name ?? item['担当者名'] ?? item['担当者'] ?? item['氏名'] ?? '').trim();
-      const bank = String(item.bank ?? item['振込先口座'] ?? item['振込先'] ?? item['口座情報'] ?? '').trim();
-
-      // 列順が「担当者名・エリア」逆になっている場合の自動補正
-      if (name && AREA_ORDER.includes(normalizeStaffArea(name)) && area && !AREA_ORDER.includes(area)) {
-        const tmp = name;
-        name = area;
-        area = normalizeStaffArea(tmp);
-      }
-      if (!name) return null;
-      return { area, name, bank };
-    }
-
-    // ==========================================
-    // 4. UI通知・モーダル・ビュー切替
-    // ==========================================
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-
-      const colorMap = {
-        success: 'bg-emerald-900 text-white border-emerald-700',
-        error: 'bg-rose-900 text-white border-rose-700',
-        info: 'bg-slate-900 text-white border-slate-700'
+    function saveStatementMeta() {
+      const meta = {
+        title: document.getElementById('stmt-edit-title')?.value ?? '支 払 明 細 書',
+        issueDate: document.getElementById('stmt-edit-issue-date')?.value || new Date().toISOString().slice(0, 10),
+        honorific: document.getElementById('stmt-edit-honorific')?.value ?? '様',
+        issuer: document.getElementById('stmt-edit-issuer')?.value ?? 'PUDO実績管理システム',
+        issuerSub: document.getElementById('stmt-edit-issuer-sub')?.value ?? '',
+        notes: document.getElementById('stmt-edit-notes')?.value ?? ''
       };
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 ${colorMap[type] || colorMap.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
+      try {
+        localStorage.setItem(STORAGE_KEYS.STMT_META, JSON.stringify(meta));
+      } catch (e) {
+        console.error('明細書設定の保存に失敗しました:', e);
+      }
     }
 
-    function showConfirmDialog(title, message, onConfirm) {
-      const modal = document.getElementById('confirm-modal');
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-
-      const okBtn = document.getElementById('confirm-ok-btn');
-      const cancelBtn = document.getElementById('confirm-cancel-btn');
-
-      const close = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
-
-      okBtn.onclick = () => {
-        close();
-        if (typeof onConfirm === 'function') onConfirm();
-      };
-      cancelBtn.onclick = close;
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+    function handleStatementMetaInput() {
+      saveStatementMeta();
+      renderStatement();
     }
 
-    function switchView(viewName) {
-      const recordsView = document.getElementById('view-records');
-      const statementsView = document.getElementById('view-statements');
-      const tabRecords = document.getElementById('tab-records');
-      const tabStatements = document.getElementById('tab-statements');
+    function resetStatementSettings() {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.STMT_META);
+      } catch (e) {}
+      statementCustomBankByStaff = {};
+      loadStatementMeta();
+      handleStatementStaffChange();
+      showToast('支払明細書の表示設定を初期値に戻しました', 'info');
+    }
 
-      if (viewName === 'statements') {
-        recordsView.classList.add('hidden');
-        statementsView.classList.remove('hidden');
-        tabRecords.className = 'tab-inactive px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 transition';
-        tabStatements.className = 'tab-active px-4 py-2 rounded-xl text-sm font-semibold transition';
-        refreshStaffSelectors();
-        const stmtStaffEl = document.getElementById('stmt-staff');
-        if (stmtStaffEl && !stmtStaffEl.value && stmtStaffEl.options.length > 1) {
-          const staffWithRecords = records.find(r => r && String(r.staff || '').trim());
-          if (staffWithRecords) {
-            const targetStaffName = String(staffWithRecords.staff).trim();
-            const optMatch = Array.from(stmtStaffEl.options).find(o => o.value === targetStaffName);
-            if (optMatch) {
-              stmtStaffEl.value = targetStaffName;
-            } else {
-              stmtStaffEl.selectedIndex = 1;
-            }
-          } else {
-            stmtStaffEl.selectedIndex = 1;
-          }
-        }
-        const stmtMonthEl = document.getElementById('stmt-month');
-        if (stmtMonthEl && stmtMonthEl.value && records.length > 0) {
-          const currentStaffKey = normalizeStaffKey(stmtStaffEl ? stmtStaffEl.value : '');
-          const candidateRecords = currentStaffKey
-            ? records.filter(r => normalizeStaffKey(r.staff) === currentStaffKey)
-            : records;
-          const targetPool = candidateRecords.length > 0 ? candidateRecords : records;
-          const hasInSelectedMonth = targetPool.some(r => normalizeDateForInput(r.date).startsWith(stmtMonthEl.value));
-          if (!hasInSelectedMonth) {
-            const months = targetPool
-              .map(r => normalizeDateForInput(r.date).slice(0, 7))
-              .filter(m => /^\d{4}-\d{2}$/.test(m))
-              .sort();
-            if (months.length > 0) {
-              stmtMonthEl.value = months[months.length - 1];
-            }
-          }
-        }
-        renderStatement();
+    function toggleStatementSidebar() {
+      const sidebar = document.getElementById('stmt-editor-sidebar');
+      const btn = document.getElementById('btn-toggle-stmt-sidebar');
+      if (!sidebar || !btn) return;
+      const isHidden = sidebar.classList.contains('hidden');
+      if (isHidden) {
+        sidebar.classList.remove('hidden');
+        btn.textContent = '✏️ 編集サイドバーを隠す';
       } else {
-        statementsView.classList.add('hidden');
-        recordsView.classList.remove('hidden');
-        tabStatements.className = 'tab-inactive px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 transition';
-        tabRecords.className = 'tab-active px-4 py-2 rounded-xl text-sm font-semibold transition';
-        renderRecords();
+        sidebar.classList.add('hidden');
+        btn.textContent = '✏️ 編集サイドバーを表示';
       }
     }
 
-    // ==========================================
-    // 5. フォーム入力制御（住所自動判定・種別単価・登録/編集/削除）
-    // ==========================================
-    function handleAddressInput() {
-      const address = document.getElementById('input-address').value;
-      const pref = detectPrefectureInfo(address);
-      if (pref) {
-        document.getElementById('input-area').value = pref.area;
+    function handleStatementStaffChange() {
+      selectedStmtRecordUid = '';
+      const staffName = document.getElementById('stmt-staff')?.value || '';
+      const staffKey = normalizeStaffKey(staffName);
+      const staffObj = staffList.find(s => normalizeStaffKey(s.name) === staffKey);
+      const bankInput = document.getElementById('stmt-edit-bank');
+      if (bankInput) {
+        bankInput.value = Object.prototype.hasOwnProperty.call(statementCustomBankByStaff, staffKey)
+          ? statementCustomBankByStaff[staffKey]
+          : (staffObj?.bank || '');
       }
+      renderStatement();
     }
 
-    function handleTypeChange() {
-      const rawVal = document.getElementById('input-type').value;
-      const type = normalizeTypeLabel(rawVal);
-      const feeInput = document.getElementById('input-fee');
-      const feeBadge = document.getElementById('fee-mode-badge');
-
-      if (!type) {
-        feeInput.readOnly = false;
-        feeInput.value = 0;
-        feeInput.readOnly = true;
-        feeInput.classList.remove('bg-white');
-        feeInput.classList.add('bg-slate-100');
-        if (feeBadge) {
-          feeBadge.textContent = '種別選択で自動入力';
-          feeBadge.className = 'text-[10px] font-semibold text-slate-500';
-        }
-      } else if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE, type)) {
-        feeInput.readOnly = false;
-        feeInput.value = TYPE_DEFAULT_FEE[type];
-        feeInput.readOnly = true;
-        feeInput.classList.remove('bg-white');
-        feeInput.classList.add('bg-slate-100');
-        if (feeBadge) {
-          feeBadge.textContent = '自動';
-          feeBadge.className = 'text-[10px] font-semibold text-blue-600';
-        }
-      } else {
-        feeInput.readOnly = false;
-        feeInput.classList.remove('bg-slate-100');
-        feeInput.classList.add('bg-white');
-        if (feeBadge) {
-          feeBadge.textContent = '手動入力';
-          feeBadge.className = 'text-[10px] font-semibold text-amber-600';
-        }
-        feeInput.focus();
+    function handleStatementBankInput() {
+      const staffName = document.getElementById('stmt-staff')?.value || '';
+      const staffKey = normalizeStaffKey(staffName);
+      if (staffKey) {
+        statementCustomBankByStaff[staffKey] = document.getElementById('stmt-edit-bank')?.value || '';
       }
-      updateLiveFormTotal();
+      renderStatement();
     }
 
-    function updateLiveFormTotal() {
-      const fee = parseAmount(document.getElementById('input-fee').value);
-      const remote = parseAmount(document.getElementById('input-exp-remote').value);
-      const highway = parseAmount(document.getElementById('input-exp-highway').value);
-      const expense = parseAmount(document.getElementById('input-exp-expense').value);
-      const other = parseAmount(document.getElementById('input-exp-other').value);
-
-      const expTotal = remote + highway + expense + other;
-      const grandTotal = fee + expTotal;
-
-      document.getElementById('form-live-expense').textContent = `経費合計: ¥${expTotal.toLocaleString()}`;
-      document.getElementById('form-live-total').textContent = `総合計: ¥${grandTotal.toLocaleString()}`;
-    }
-
-    function handleRecordSubmit(e) {
-      e.preventDefault();
-
-      const id = document.getElementById('edit-record-id').value;
-      const uid = document.getElementById('edit-record-uid').value;
-      const date = document.getElementById('input-date').value;
-      const area = document.getElementById('input-area').value;
-      const staff = document.getElementById('input-staff').value.trim();
-      const type = normalizeTypeLabel(document.getElementById('input-type').value);
-      const pcjNo = document.getElementById('input-pcjno').value.trim();
-      const lockerName = document.getElementById('input-locker').value.trim();
-      const address = document.getElementById('input-address').value.trim();
-
-      const fee = parseAmount(document.getElementById('input-fee').value);
-      const expRemote = parseAmount(document.getElementById('input-exp-remote').value);
-      const expHighway = parseAmount(document.getElementById('input-exp-highway').value);
-      const expExpense = parseAmount(document.getElementById('input-exp-expense').value);
-      const expOther = parseAmount(document.getElementById('input-exp-other').value);
-      const expTotal = expRemote + expHighway + expExpense + expOther;
-
-      if (!pcjNo || !lockerName || !address || !area || !staff || !type || !date) {
-        showToast('必須項目（PCJNo.・ロッカー名・住所・エリア・担当者・種別・実施日）を入力してください', 'error');
+    function saveStatementBankToStaffMaster() {
+      const staffName = (document.getElementById('stmt-staff')?.value || '').trim();
+      if (!staffName) {
+        showToast('先に対象担当者を選択してください', 'error');
         return;
       }
-
-      const recordData = {
-        _uid: uid || createRuntimeUid(),
-        id: id || `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        pcjNo,
-        lockerName,
-        address,
-        area,
-        staff,
-        type,
-        date,
-        fee,
-        expRemote,
-        expHighway,
-        expExpense,
-        expOther,
-        expTotal,
-        updatedAt: formatNowTimestamp()
-      };
-
-      if (uid || id) {
-        const index = uid
-          ? records.findIndex(r => r._uid === uid)
-          : records.findIndex(r => String(r.id) === String(id));
-        if (index !== -1) {
-          records[index] = recordData;
-          showToast('実績を更新しました', 'success');
-        } else {
-          records.push(recordData);
-          showToast('実績を登録しました', 'success');
-        }
+      const bankVal = (document.getElementById('stmt-edit-bank')?.value || '').trim();
+      const staffKey = normalizeStaffKey(staffName);
+      const idx = staffList.findIndex(s => normalizeStaffKey(s.name) === staffKey);
+      if (idx !== -1) {
+        staffList[idx].bank = bankVal;
       } else {
-        records.push(recordData);
-        showToast('新規実績を登録しました', 'success');
+        const sampleRec = records.find(r => normalizeStaffKey(r.staff) === staffKey);
+        staffList.push({
+          area: sampleRec ? getResolvedArea(sampleRec) : AREA_ORDER[0],
+          name: staffName,
+          bank: bankVal
+        });
       }
-
-      saveRecords();
+      delete statementCustomBankByStaff[staffKey];
+      saveStaff();
       refreshStaffSelectors();
-      renderRecords();
+      renderStaffGroupedList();
       renderStatement();
-      resetRecordForm();
-
+      showToast(`${staffName} 様の振込先口座を担当者マスタへ保存しました`, 'success');
       if (isAutoSyncEnabled() && getConfiguredSheetUrl()) {
         syncToSpreadsheet(true);
       }
     }
 
-    function editRecord(targetOrEl) {
-      let targetUid = '';
-      let targetId = '';
-      if (targetOrEl && typeof targetOrEl === 'object' && targetOrEl.dataset) {
-        targetUid = String(targetOrEl.dataset.recordUid || '').trim();
-        targetId = String(targetOrEl.dataset.recordId || '').trim();
-      } else {
-        targetId = String(targetOrEl || '').trim();
-        try {
-          targetId = decodeURIComponent(targetId).trim();
-        } catch (e) {
-          // そのまま使用
-        }
+    function loadRecordIntoStatementEditor(uid) {
+      selectedStmtRecordUid = String(uid || '').trim();
+      const panel = document.getElementById('stmt-record-editor-fields');
+      const selectEl = document.getElementById('stmt-edit-record-select');
+      if (selectEl && selectEl.value !== selectedStmtRecordUid) {
+        selectEl.value = selectedStmtRecordUid;
       }
 
-      const rec = (targetUid && records.find(r => r._uid === targetUid)) ||
-                  records.find(r => String(r.id || '').trim() === targetId);
-      if (!rec) {
-        showToast('対象の実績データが見つかりませんでした', 'error');
+      const rec = records.find(r => r._uid === selectedStmtRecordUid);
+      if (!rec || !panel) {
+        if (panel) panel.classList.add('hidden');
         return;
       }
 
-      const normalizedDate = normalizeDateForInput(rec.date);
-      const dateInput = document.getElementById('input-date');
-      document.getElementById('edit-record-id').value = String(rec.id || '').trim();
-      document.getElementById('edit-record-uid').value = rec._uid || '';
-      dateInput.value = normalizedDate;
-      dateInput.defaultValue = normalizedDate;
-      document.getElementById('input-area').value = getResolvedArea(rec) || '';
-      document.getElementById('input-staff').value = rec.staff || '';
+      panel.classList.remove('hidden');
+      document.getElementById('stmt-rec-date').value = normalizeDateForInput(rec.date);
+      document.getElementById('stmt-rec-type').value = normalizeTypeLabel(rec.type) || '通常';
+      document.getElementById('stmt-rec-locker').value = rec.lockerName || rec.site || '';
+      document.getElementById('stmt-rec-fee').value = parseAmount(rec.fee);
+      document.getElementById('stmt-rec-other').value = parseAmount(rec.expOther);
+      document.getElementById('stmt-rec-remote').value = parseAmount(rec.expRemote);
+      document.getElementById('stmt-rec-highway').value = parseAmount(rec.expHighway);
+      document.getElementById('stmt-rec-expense').value = parseAmount(rec.expExpense);
+    }
 
-      const recType = normalizeTypeLabel(rec.type);
-      const typeSelect = document.getElementById('input-type');
-      let matchedIndex = Array.from(typeSelect.options).findIndex(
-        opt => normalizeTypeLabel(opt.value) === recType || normalizeTypeLabel(opt.textContent) === recType
-      );
-      if (matchedIndex === -1 && recType) {
-        const newOpt = document.createElement('option');
-        newOpt.value = recType;
-        newOpt.textContent = recType;
-        typeSelect.appendChild(newOpt);
-        matchedIndex = typeSelect.options.length - 1;
+    function handleStmtRecordTypeChange() {
+      const type = normalizeTypeLabel(document.getElementById('stmt-rec-type')?.value || '');
+      if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE, type)) {
+        document.getElementById('stmt-rec-fee').value = TYPE_DEFAULT_FEE[type];
       }
-      if (matchedIndex !== -1) {
-        Array.from(typeSelect.options).forEach((opt, i) => {
-          opt.selected = (i === matchedIndex);
-        });
-        typeSelect.selectedIndex = matchedIndex;
-        typeSelect.value = typeSelect.options[matchedIndex].value;
+    }
+
+    function applyStatementRecordEdit() {
+      if (!selectedStmtRecordUid) {
+        showToast('編集する明細行を選択してください', 'error');
+        return;
       }
-
-      document.getElementById('input-pcjno').value = rec.pcjNo || '';
-      document.getElementById('input-locker').value = rec.lockerName || rec.site || '';
-      document.getElementById('input-address').value = rec.address || '';
-
-      const feeInput = document.getElementById('input-fee');
-      const feeBadge = document.getElementById('fee-mode-badge');
-      const rawSavedFee = rec.fee ?? rec['金額(税抜)'];
-      const parsedSavedFee = parseAmount(rawSavedFee);
-      const hasSavedFee = rawSavedFee !== undefined && rawSavedFee !== null && String(rawSavedFee).trim() !== '' &&
-        (parsedSavedFee > 0 || !Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE, recType));
-      const initialFee = hasSavedFee
-        ? parsedSavedFee
-        : (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE, recType) ? TYPE_DEFAULT_FEE[recType] : 0);
-
-      feeInput.removeAttribute('readonly');
-      feeInput.readOnly = false;
-      feeInput.disabled = false;
-      feeInput.value = String(initialFee);
-      feeInput.defaultValue = String(initialFee);
-      feeInput.setAttribute('value', String(initialFee));
-
-      if (Object.prototype.hasOwnProperty.call(TYPE_DEFAULT_FEE, recType)) {
-        feeInput.readOnly = true;
-        feeInput.classList.remove('bg-white');
-        feeInput.classList.add('bg-slate-100');
-        if (feeBadge) {
-          feeBadge.textContent = '自動';
-          feeBadge.className = 'text-[10px] font-semibold text-blue-600';
-        }
-      } else {
-        feeInput.readOnly = false;
-        feeInput.classList.remove('bg-slate-100');
-        feeInput.classList.add('bg-white');
-        if (feeBadge) {
-          feeBadge.textContent = '手動入力';
-          feeBadge.className = 'text-[10px] font-semibold text-amber-600';
-        }
+      const idx = records.findIndex(r => r._uid === selectedStmtRecordUid);
+      if (idx === -1) {
+        showToast('対象の明細データが見つかりませんでした', 'error');
+        return;
       }
 
-      document.getElementById('input-exp-remote').value = parseAmount(rec.expRemote);
-      document.getElementById('input-exp-highway').value = parseAmount(rec.expHighway);
-      document.getElementById('input-exp-expense').value = parseAmount(rec.expExpense);
-      document.getElementById('input-exp-other').value = parseAmount(rec.expOther);
+      const target = records[idx];
+      const newDate = document.getElementById('stmt-rec-date').value || target.date;
+      const newType = normalizeTypeLabel(document.getElementById('stmt-rec-type').value) || target.type;
+      const newLocker = document.getElementById('stmt-rec-locker').value.trim() || target.lockerName;
+      const newFee = parseAmount(document.getElementById('stmt-rec-fee').value);
+      const newOther = parseAmount(document.getElementById('stmt-rec-other').value);
+      const newRemote = parseAmount(document.getElementById('stmt-rec-remote').value);
+      const newHighway = parseAmount(document.getElementById('stmt-rec-highway').value);
+      const newExpense = parseAmount(document.getElementById('stmt-rec-expense').value);
 
-      updateLiveFormTotal();
-      requestAnimationFrame(() => {
-        if (matchedIndex !== -1) {
-          typeSelect.selectedIndex = matchedIndex;
-          typeSelect.value = typeSelect.options[matchedIndex].value;
-        }
-        feeInput.value = String(initialFee);
-        dateInput.value = normalizedDate;
-        updateLiveFormTotal();
-      });
-      const lockerLabel = rec.lockerName || rec.site || '';
-      document.getElementById('form-heading').textContent = `実績の編集（${normalizedDate || rec.date || ''} ${lockerLabel}）`;
-      document.getElementById('edit-mode-badge').classList.remove('hidden');
-      const formCard = document.getElementById('record-form-card');
-      formCard.classList.remove('border-slate-200');
-      formCard.classList.add('border-amber-400', 'ring-2', 'ring-amber-200');
-      const submitBtn = document.getElementById('btn-submit-record');
-      submitBtn.textContent = '変更を保存する';
-      submitBtn.classList.remove('bg-slate-900', 'hover:bg-slate-800');
-      submitBtn.classList.add('bg-amber-600', 'hover:bg-amber-700');
-      document.getElementById('btn-cancel-edit').classList.remove('hidden');
-      formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    function deleteRecord(targetOrEl) {
-      let targetUid = '';
-      let targetId = '';
-      if (targetOrEl && typeof targetOrEl === 'object' && targetOrEl.dataset) {
-        targetUid = String(targetOrEl.dataset.recordUid || '').trim();
-        targetId = String(targetOrEl.dataset.recordId || '').trim();
-      } else {
-        targetId = String(targetOrEl || '').trim();
-        try {
-          targetId = decodeURIComponent(targetId).trim();
-        } catch (e) {
-          // そのまま使用
-        }
-      }
-      const rec = (targetUid && records.find(r => r._uid === targetUid)) ||
-                  records.find(r => String(r.id || '').trim() === targetId);
-      if (!rec) return;
-      const titleLabel = rec.lockerName || rec.site || '';
-      showConfirmDialog(
-        '実績の削除',
-        `${rec.date} / ${rec.staff} / ${titleLabel}\nこの実績データを削除しますか？`,
-        () => {
-          records = targetUid
-            ? records.filter(r => r._uid !== targetUid)
-            : records.filter(r => String(r.id || '').trim() !== targetId);
-          saveRecords();
-          refreshStaffSelectors();
-          renderRecords();
-          renderStatement();
-          showToast('実績を削除しました', 'info');
-          if (isAutoSyncEnabled() && getConfiguredSheetUrl()) {
-            syncToSpreadsheet(true);
-          }
-        }
-      );
-    }
-
-    function resetRecordForm() {
-      document.getElementById('record-form').reset();
-      document.getElementById('edit-record-id').value = '';
-      document.getElementById('edit-record-uid').value = '';
-      document.getElementById('input-date').value = new Date().toISOString().slice(0, 10);
-      document.getElementById('input-type').value = '';
-      handleTypeChange();
-      document.getElementById('form-heading').textContent = '新規実績の登録';
-      document.getElementById('edit-mode-badge').classList.add('hidden');
-      const formCard = document.getElementById('record-form-card');
-      formCard.classList.remove('border-amber-400', 'ring-2', 'ring-amber-200');
-      formCard.classList.add('border-slate-200');
-      const submitBtn = document.getElementById('btn-submit-record');
-      submitBtn.textContent = '実績を登録する';
-      submitBtn.classList.remove('bg-amber-600', 'hover:bg-amber-700');
-      submitBtn.classList.add('bg-slate-900', 'hover:bg-slate-800');
-      document.getElementById('btn-cancel-edit').classList.add('hidden');
-      updateLiveFormTotal();
-    }
-
-    // ==========================================
-    // 6. 一覧表示・集計・エクスポート
-    // ==========================================
-    function getRecordExpenseTotal(r) {
-      return parseAmount(r.expRemote) +
-             parseAmount(r.expHighway) +
-             parseAmount(r.expExpense) +
-             parseAmount(r.expOther);
-    }
-
-    function getFilteredSortedRecords() {
-      const filterMonth = document.getElementById('filter-month')?.value || '';
-      const filterArea = document.getElementById('filter-area')?.value || '';
-      const filterStaff = document.getElementById('filter-staff')?.value || '';
-      const filterType = document.getElementById('filter-type')?.value || '';
-      const keyword = (document.getElementById('filter-keyword')?.value || '').trim().toLowerCase();
-
-      return records
-        .filter(r => {
-          if (filterMonth && !(r.date || '').startsWith(filterMonth)) return false;
-          const resolvedArea = getResolvedArea(r);
-          if (filterArea && resolvedArea !== filterArea) return false;
-          if (filterStaff && r.staff !== filterStaff) return false;
-          if (filterType && normalizeTypeLabel(r.type) !== filterType) return false;
-          if (keyword) {
-            const hay = `${r.date} ${resolvedArea} ${r.pcjNo || ''} ${r.staff} ${r.type} ${r.lockerName || r.site || ''} ${r.address || ''}`.toLowerCase();
-            if (!hay.includes(keyword)) return false;
-          }
-          return true;
-        })
-        .sort(compareRecords);
-    }
-
-    function getTypeBadgeHtml(type) {
-      const normalized = normalizeTypeLabel(type);
-      const map = {
-        '緊急': 'bg-rose-100 text-rose-800 border-rose-200',
-        '通常': 'bg-blue-100 text-blue-800 border-blue-200',
-        '定期点検': 'bg-emerald-100 text-emerald-800 border-emerald-200',
-        'その他': 'bg-slate-100 text-slate-700 border-slate-200'
+      records[idx] = {
+        ...target,
+        date: newDate,
+        type: newType,
+        lockerName: newLocker,
+        fee: newFee,
+        expOther: newOther,
+        expRemote: newRemote,
+        expHighway: newHighway,
+        expExpense: newExpense,
+        expTotal: newRemote + newHighway + newExpense + newOther,
+        updatedAt: formatNowTimestamp()
       };
-      const cls = map[normalized] || map['その他'];
-      return `<span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-md border ${cls}">${escapeHtml(normalized || 'その他')}</span>`;
-    }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
+      saveRecords();
+      renderRecords();
+      renderStatement();
+      showToast('明細行の内容を更新しました', 'success');
 
-    function renderRecords() {
-      const list = getFilteredSortedRecords();
-      const tbody = document.getElementById('records-tbody');
-
-      let totalFee = 0;
-      let totalExpense = 0;
-
-      list.forEach(r => {
-        totalFee += parseAmount(r.fee);
-        totalExpense += getRecordExpenseTotal(r);
-      });
-
-      document.getElementById('stat-count').textContent = `${list.length}件`;
-      document.getElementById('stat-fee').textContent = `¥${totalFee.toLocaleString()}`;
-      document.getElementById('stat-expense').textContent = `¥${totalExpense.toLocaleString()}`;
-      document.getElementById('stat-total').textContent = `¥${(totalFee + totalExpense).toLocaleString()}`;
-
-      if (list.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="16" class="py-10 text-center text-slate-400 text-sm">
-              登録されている実績データがありません。上のフォームから新規実績を登録するか、「シートから読込」を実行してください。
-            </td>
-          </tr>
-        `;
-        return;
+      if (isAutoSyncEnabled() && getConfiguredSheetUrl()) {
+        syncToSpreadsheet(true);
       }
-
-      tbody.innerHTML = list.map(r => {
-        const fee = parseAmount(r.fee);
-        const expRemote = parseAmount(r.expRemote);
-        const expHighway = parseAmount(r.expHighway);
-        const expExpense = parseAmount(r.expExpense);
-        const expOther = parseAmount(r.expOther);
-        const expTotal = expRemote + expHighway + expExpense + expOther;
-        const resolvedArea = getResolvedArea(r) || '未設定';
-        const prefInfo = detectPrefectureInfo(r);
-        const prefLabel = prefInfo ? `${String(prefInfo.code).padStart(2, '0')} ${prefInfo.name}` : '';
-        const lockerLabel = r.lockerName || r.site || '';
-
-        return `
-          <tr class="group hover:bg-slate-50 transition">
-            <td class="py-3 px-3 whitespace-nowrap font-mono text-xs text-slate-700">${escapeHtml(r.pcjNo || '-')}</td>
-            <td class="py-3 px-3 whitespace-nowrap font-semibold text-slate-900">${escapeHtml(lockerLabel)}</td>
-            <td class="py-3 px-3 min-w-[180px] text-xs text-slate-600">${escapeHtml(r.address || '-')}</td>
-            <td class="py-3 px-3 whitespace-nowrap">
-              <div class="font-semibold text-slate-800 text-xs">${escapeHtml(resolvedArea)}</div>
-              ${prefLabel ? `<div class="text-[11px] text-slate-500">${escapeHtml(prefLabel)}</div>` : ''}
-            </td>
-            <td class="py-3 px-3 whitespace-nowrap font-medium text-slate-800">${escapeHtml(r.staff)}</td>
-            <td class="py-3 px-3 whitespace-nowrap">${getTypeBadgeHtml(r.type)}</td>
-            <td class="py-3 px-3 whitespace-nowrap font-medium text-slate-900">${escapeHtml(r.date)}</td>
-            <td class="py-3 px-3 whitespace-nowrap text-right text-slate-800">¥${fee.toLocaleString()}</td>
-            <td class="py-3 px-3 whitespace-nowrap text-right text-slate-600">¥${expRemote.toLocaleString()}</td>
-            <td class="py-3 px-3 whitespace-nowrap text-right text-slate-600">¥${expHighway.toLocaleString()}</td>
-            <td class="py-3 px-3 whitespace-nowrap text-right text-slate-600">¥${expExpense.toLocaleString()}</td>
-            <td class="py-3 px-3 whitespace-nowrap text-right text-slate-600">¥${expOther.toLocaleString()}</td>
-            <td class="py-3 px-3 whitespace-nowrap text-right font-bold text-amber-700">¥${expTotal.toLocaleString()}</td>
-            <td class="py-3 px-3 whitespace-nowrap font-mono text-[11px] text-slate-400">${escapeHtml(r.id || '')}</td>
-            <td class="py-3 px-3 whitespace-nowrap text-xs text-slate-500">${escapeHtml(r.updatedAt || '-')}</td>
-            <td class="py-3 px-3 whitespace-nowrap text-center sticky right-0 z-10 bg-white group-hover:bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">
-              <div class="inline-flex gap-1.5">
-                <button type="button" data-action="edit" data-record-uid="${escapeHtml(r._uid || '')}" data-record-id="${escapeHtml(String(r.id || '').trim())}" class="px-2.5 py-1 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg transition">編集</button>
-                <button type="button" data-action="delete" data-record-uid="${escapeHtml(r._uid || '')}" data-record-id="${escapeHtml(String(r.id || '').trim())}" class="px-2.5 py-1 text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition">削除</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function copyTextFallback(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-
-    function copyReportSummary() {
-      const list = getFilteredSortedRecords();
-      if (list.length === 0) {
-        showToast('コピー対象の実績データがありません', 'error');
-        return;
-      }
-      const lines = list.map(r => {
-        const exp = getRecordExpenseTotal(r);
-        const locker = r.lockerName || r.site || '';
-        return `${r.date} | ${getResolvedArea(r)} | ${r.pcjNo || '-'} | ${locker} | ${r.staff} | ${r.type} | 金額:¥${parseAmount(r.fee).toLocaleString()} | 経費:¥${exp.toLocaleString()}`;
-      });
-      copyTextFallback(lines.join('\n'));
-      showToast(`${list.length}件の報告テキストをコピーしました`, 'success');
-    }
-
-    function exportCSV() {
-      const list = getFilteredSortedRecords();
-      if (list.length === 0) {
-        showToast('出力対象の実績データがありません', 'error');
-        return;
-      }
-      const headers = [
-        'PCJNo.', 'ロッカー名', '住所', 'エリア', '担当者', '種別', '実施日',
-        '金額(税抜)', '遠方手当(税込)', '立替高速代(税込)', '立替経費(税込)', 'その他支払(税抜)',
-        '経費合計', 'ID', '更新日時'
-      ];
-      const rows = list.map(r => {
-        const expTotal = getRecordExpenseTotal(r);
-        return [
-          r.pcjNo || '',
-          r.lockerName || r.site || '',
-          r.address || '',
-          getResolvedArea(r),
-          r.staff || '',
-          normalizeTypeLabel(r.type),
-          r.date || '',
-          parseAmount(r.fee),
-          parseAmount(r.expRemote),
-          parseAmount(r.expHighway),
-          parseAmount(r.expExpense),
-          parseAmount(r.expOther),
-          expTotal,
-          r.id || '',
-          r.updatedAt || ''
-        ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
-      });
-
-      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `PUDO実績一覧_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('CSVファイルを出力しました', 'success');
-    }
-
-    // ==========================================
-    // 7. 支払明細書描画
-    // ==========================================
-    function normalizeStaffKey(name) {
-      return String(name || '').replace(/[\s　]+/g, '').trim();
     }
 
     function clearStatementMonth() {
@@ -1573,9 +1836,49 @@
       const staffName = staffEl.value;
       const normalizedSelectedStaff = normalizeStaffKey(staffName);
 
-      const today = new Date();
-      document.getElementById('stmt-issue-date').textContent =
-        `発行日：${today.getFullYear()}年${String(today.getMonth() + 1).padStart(2, '0')}月${String(today.getDate()).padStart(2, '0')}日`;
+      // サイドバーから帳票ヘッダー・発行元・備考を反映
+      const titleText = document.getElementById('stmt-edit-title')?.value ?? '支 払 明 細 書';
+      const issueDateRaw = document.getElementById('stmt-edit-issue-date')?.value || new Date().toISOString().slice(0, 10);
+      const honorific = document.getElementById('stmt-edit-honorific')?.value ?? '様';
+      const issuerText = document.getElementById('stmt-edit-issuer')?.value ?? 'PUDO実績管理システム';
+      const issuerSubText = (document.getElementById('stmt-edit-issuer-sub')?.value || '').trim();
+      const notesText = (document.getElementById('stmt-edit-notes')?.value || '').trim();
+
+      document.getElementById('stmt-title-display').textContent = titleText || '支 払 明 細 書';
+      document.getElementById('stmt-issuer-display').textContent = issuerText || 'PUDO実績管理システム';
+
+      const issuerSubDisplay = document.getElementById('stmt-issuer-sub-display');
+      if (issuerSubDisplay) {
+        if (issuerSubText) {
+          issuerSubDisplay.textContent = issuerSubText;
+          issuerSubDisplay.classList.remove('hidden');
+        } else {
+          issuerSubDisplay.textContent = '';
+          issuerSubDisplay.classList.add('hidden');
+        }
+      }
+
+      const notesBox = document.getElementById('stmt-notes-box');
+      const notesDisplay = document.getElementById('stmt-notes-display');
+      if (notesBox && notesDisplay) {
+        if (notesText) {
+          notesDisplay.textContent = notesText;
+          notesBox.classList.remove('hidden');
+        } else {
+          notesDisplay.textContent = '';
+          notesBox.classList.add('hidden');
+        }
+      }
+
+      const issueParts = issueDateRaw.split('-');
+      if (issueParts.length === 3) {
+        document.getElementById('stmt-issue-date').textContent =
+          `発行日：${issueParts[0]}年${issueParts[1]}月${issueParts[2]}日`;
+      } else {
+        const today = new Date();
+        document.getElementById('stmt-issue-date').textContent =
+          `発行日：${today.getFullYear()}年${String(today.getMonth() + 1).padStart(2, '0')}月${String(today.getDate()).padStart(2, '0')}日`;
+      }
 
       if (month) {
         const [y, m] = month.split('-');
@@ -1588,12 +1891,23 @@
       const matchingRecordsForStaff = records.filter(r => normalizeStaffKey(r.staff) === normalizedSelectedStaff);
       const resolvedAreaText = staffObj?.area || (matchingRecordsForStaff[0] ? getResolvedArea(matchingRecordsForStaff[0]) : '') || '-';
 
-      document.getElementById('stmt-recipient-name').textContent = staffName ? `${staffName} 様` : '担当者未選択';
+      const bankInput = document.getElementById('stmt-edit-bank');
+      let effectiveBank = staffObj?.bank || '';
+      if (normalizedSelectedStaff && Object.prototype.hasOwnProperty.call(statementCustomBankByStaff, normalizedSelectedStaff)) {
+        effectiveBank = statementCustomBankByStaff[normalizedSelectedStaff];
+      }
+      if (bankInput && document.activeElement !== bankInput) {
+        bankInput.value = effectiveBank;
+      }
+
+      const suffix = honorific ? ` ${honorific}` : '';
+      document.getElementById('stmt-recipient-name').textContent = staffName ? `${staffName}${suffix}` : '担当者未選択';
       document.getElementById('stmt-recipient-area').textContent = `担当エリア：${resolvedAreaText}`;
-      document.getElementById('stmt-recipient-bank').textContent = `振込先情報：${staffObj?.bank || '未登録'}`;
+      document.getElementById('stmt-recipient-bank').textContent = `振込先情報：${effectiveBank || '未登録'}`;
 
       const tbody = document.getElementById('stmt-tbody');
       const tfoot = document.getElementById('stmt-tfoot');
+      const recSelect = document.getElementById('stmt-edit-record-select');
 
       if (!staffName) {
         document.getElementById('stmt-grand-total').textContent = '¥0';
@@ -1609,6 +1923,10 @@
           tfoot.classList.add('hidden');
           tfoot.innerHTML = '';
         }
+        if (recSelect) {
+          recSelect.innerHTML = '<option value="">担当者を選択してください</option>';
+        }
+        loadRecordIntoStatementEditor('');
         return;
       }
 
@@ -1618,6 +1936,24 @@
           return !month || recDate.startsWith(month);
         })
         .sort(compareRecords);
+
+      if (recSelect) {
+        if (filtered.length === 0) {
+          recSelect.innerHTML = '<option value="">編集可能な明細行がありません</option>';
+          loadRecordIntoStatementEditor('');
+        } else {
+          recSelect.innerHTML = filtered.map(r => {
+            const d = normalizeDateForInput(r.date) || r.date || '';
+            const l = r.lockerName || r.site || '';
+            return `<option value="${escapeHtml(r._uid)}">${escapeHtml(`${d} | ${l} (${normalizeTypeLabel(r.type)})`)}</option>`;
+          }).join('');
+          if (!filtered.some(r => r._uid === selectedStmtRecordUid)) {
+            selectedStmtRecordUid = filtered[0]._uid;
+          }
+          recSelect.value = selectedStmtRecordUid;
+          loadRecordIntoStatementEditor(selectedStmtRecordUid);
+        }
+      }
 
       let sumFee = 0;
       let sumRemote = 0;
@@ -1637,6 +1973,7 @@
         const taxIncludedExp = remote + highway + expense;
         const rowTotalInclTax = rowTaxable + rowTax + taxIncludedExp;
         const displayDate = normalizeDateForInput(r.date) || r.date || '';
+        const isSelectedRow = r._uid === selectedStmtRecordUid;
 
         sumFee += fee;
         sumRemote += remote;
@@ -1645,7 +1982,7 @@
         sumOther += other;
 
         return `
-          <tr>
+          <tr onclick="loadRecordIntoStatementEditor('${escapeHtml(r._uid)}')" title="クリックしてサイドバーで編集" class="cursor-pointer transition ${isSelectedRow ? 'bg-amber-50/70' : 'hover:bg-slate-50'}">
             <td class="py-2.5 px-3 font-mono text-xs text-slate-700 whitespace-nowrap">${escapeHtml(r.pcjNo || '-')}</td>
             <td class="py-2.5 px-3 font-medium text-slate-900">
               <div>${escapeHtml(r.lockerName || r.site || '')}</div>
@@ -2446,6 +2783,7 @@ function doPost(e) {
     // ==========================================
     function initApp() {
       loadAppState();
+      loadStatementMeta();
       updateSheetStatusDot();
 
       const todayStr = new Date().toISOString().slice(0, 10);
