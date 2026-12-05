@@ -211,21 +211,21 @@
         <form id="record-form" onsubmit="handleRecordSubmit(event)" autocomplete="off" class="space-y-5">
           <input type="hidden" id="edit-record-uid" value="" />
 
-          <!-- 基本情報 -->
+          <!-- 基本情報（1行目） -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">PCJNo. <span class="text-rose-500">*</span></label>
-              <input type="text" id="input-pcjNo" required placeholder="例：PCJ00123" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <input type="text" id="input-pcjNo" required placeholder="例: PCJ-0001" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
             </div>
 
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">ロッカー名 <span class="text-rose-500">*</span></label>
-              <input type="text" id="input-lockerName" required placeholder="例：〇〇駅東口ロッカー" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <input type="text" id="input-lockerName" required placeholder="例: 〇〇駅ビル店" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
             </div>
 
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-semibold text-slate-700 mb-1">住所 <span class="text-[11px] font-normal text-slate-400">（都道府県名からエリア自動判定）</span></label>
-              <input type="text" id="input-address" oninput="handleAddressAutoArea()" placeholder="例：東京都新宿区西新宿1-1-1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">住所（入力でエリア自動判定） <span class="text-rose-500">*</span></label>
+              <input type="text" id="input-address" required oninput="handleAddressAutoArea()" placeholder="例: 大阪府大阪市..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
             </div>
 
             <div>
@@ -240,11 +240,14 @@
                 <option value="九州">九州</option>
               </select>
             </div>
+          </div>
 
+          <!-- 基本情報（2行目） -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">担当者 <span class="text-rose-500">*</span></label>
-              <select id="input-staff" required onchange="handleTypeChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400">
-                <option value="">先にエリアを選択してください</option>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">担当者</label>
+              <select id="input-staff" onchange="handleTypeChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <option value="">担当者を選択（空白可）</option>
               </select>
             </div>
 
@@ -260,27 +263,35 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">実施日 <span class="text-rose-500">*</span></label>
-              <input type="date" id="input-date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <label class="block text-xs font-semibold text-slate-700 mb-1">実施日</label>
+              <div class="relative group">
+                <input type="date" id="input-date" onchange="syncDatePlaceholderState('input-date')" oninput="syncDatePlaceholderState('input-date')" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400 text-transparent focus:text-slate-800" />
+                <span id="input-date-placeholder" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-400 group-focus-within:hidden">実施日を選択</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">特記事項</label>
+              <input type="text" id="input-remarks" placeholder="作業内容や備考など" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
             </div>
           </div>
 
-          <!-- 請求・支払報酬・経費 -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2 border-t border-slate-100">
+          <!-- 金額・経費情報 -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-3 border-t border-slate-100">
             <div>
-              <label class="block text-xs font-semibold text-indigo-700 mb-1">
-                請求金額(税抜)
-                <span id="billing-lock-badge" class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600">自動</span>
-              </label>
-              <input type="number" id="input-billingExcl" min="0" step="1" oninput="updateFormLiveSummary()" class="w-full px-3 py-2 text-sm font-semibold border border-indigo-200 bg-indigo-50/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold text-indigo-700">請求金額(税抜)</label>
+                <span id="billing-lock-badge" class="text-[10px] px-1.5 py-0.2 bg-indigo-100 text-indigo-700 rounded font-semibold">-</span>
+              </div>
+              <input type="number" id="input-billingExcl" min="0" step="1" value="0" oninput="updateFormLiveSummary()" class="w-full px-3 py-2 text-sm font-semibold border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400" />
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">
-                支払金額(税抜)
-                <span id="fee-lock-badge" class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">自動</span>
-              </label>
-              <input type="number" id="input-fee" min="0" step="1" oninput="updateFormLiveSummary()" class="w-full px-3 py-2 text-sm font-semibold border border-amber-200 bg-amber-50/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold text-slate-700">支払金額(税抜)</label>
+                <span id="fee-lock-badge" class="text-[10px] px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded font-semibold">-</span>
+              </div>
+              <input type="number" id="input-fee" min="0" step="1" value="0" oninput="updateFormLiveSummary()" class="w-full px-3 py-2 text-sm font-semibold border border-amber-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
             </div>
 
             <div>
@@ -304,34 +315,32 @@
             </div>
           </div>
 
-          <!-- 特記事項＆自動計算プレビュー -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-            <div class="lg:col-span-5">
-              <label class="block text-xs font-semibold text-slate-700 mb-1">特記事項</label>
-              <input type="text" id="input-remarks" placeholder="例：部材交換あり、夜間緊急対応など" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
-            </div>
-
-            <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <!-- ライブ集計＆登録ボタン -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <div class="flex flex-wrap items-center gap-4 text-xs bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5">
               <div>
-                <div class="text-[10px] text-slate-500">請求金額(税込)</div>
-                <div id="live-billing-incl" class="font-bold text-indigo-700">¥7,700</div>
+                <span class="text-slate-500">請求(税込): </span>
+                <span id="live-billing-incl" class="font-bold text-indigo-700">¥0</span>
               </div>
               <div>
-                <div class="text-[10px] text-slate-500">支払経費(税抜)</div>
-                <div id="live-pay-exp-excl" class="font-bold text-slate-700">¥0</div>
+                <span class="text-slate-500">支払経費(税抜): </span>
+                <span id="live-pay-exp-excl" class="font-bold text-slate-700">¥0</span>
               </div>
               <div>
-                <div class="text-[10px] text-slate-500">支払総額(税抜)</div>
-                <div id="live-pay-total-excl" class="font-bold text-slate-800">¥5,000</div>
+                <span class="text-slate-500">支払総額(税抜): </span>
+                <span id="live-pay-total-excl" class="font-bold text-slate-900">¥0</span>
               </div>
               <div>
-                <div class="text-[10px] text-slate-500">支払総額(税込)</div>
-                <div id="live-pay-total-incl" class="font-bold text-emerald-700">¥5,500</div>
+                <span class="text-slate-500">支払総額(税込): </span>
+                <span id="live-pay-total-incl" class="font-bold text-emerald-700">¥0</span>
               </div>
             </div>
 
-            <div class="lg:col-span-2 flex justify-end">
-              <button type="submit" id="btn-submit-record" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl shadow-sm transition">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="resetRecordForm()" class="px-4 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
+                クリア
+              </button>
+              <button type="submit" id="btn-submit-record" class="px-5 py-2.5 text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-xl shadow-sm transition">
                 ＋ 実績を登録
               </button>
             </div>
@@ -339,135 +348,127 @@
         </form>
       </div>
 
-      <!-- サマリーカード (4項目) -->
+      <!-- サマリーカード -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-semibold text-slate-500">表示中の実績件数</div>
-          <div id="stat-count" class="text-2xl font-bold text-slate-900 mt-1">0件</div>
-          <div id="stat-count-sub" class="text-[11px] text-slate-400 mt-0.5">緊急 0 / 通常 0 / 点検 0</div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">表示中件数</div>
+          <div id="stat-count" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">0件</div>
+          <div id="stat-count-sub" class="text-[11px] text-slate-400 mt-1">緊急 0 / 通常 0 / 点検 0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-semibold text-indigo-600">請求金額(税抜)</div>
-          <div id="stat-billing-excl" class="text-2xl font-bold text-indigo-700 mt-1">¥0</div>
-          <div id="stat-billing-incl" class="text-[11px] text-slate-400 mt-0.5">税込参考: ¥0</div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-indigo-600">請求金額合計(税抜)</div>
+          <div id="stat-billing-excl" class="text-xl sm:text-2xl font-bold text-indigo-700 mt-1">¥0</div>
+          <div id="stat-billing-incl" class="text-[11px] text-slate-400 mt-1">税込参考: ¥0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-semibold text-slate-600">支払金額(税抜)</div>
-          <div id="stat-fee-excl" class="text-2xl font-bold text-slate-900 mt-1">¥0</div>
-          <div id="stat-pay-total-incl" class="text-[11px] text-slate-400 mt-0.5">支払総額(税込): ¥0</div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-600">支払報酬合計(税抜)</div>
+          <div id="stat-fee-excl" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">¥0</div>
+          <div id="stat-pay-total-incl" class="text-[11px] text-emerald-600 font-semibold mt-1">支払総額(税込): ¥0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-semibold text-amber-700">経費</div>
-          <div id="stat-expense-total" class="text-2xl font-bold text-amber-600 mt-1">¥0</div>
-          <div id="stat-expense-excl" class="text-[11px] text-slate-400 mt-0.5">支払経費(税抜): ¥0</div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-amber-700">経費合計</div>
+          <div id="stat-expense-total" class="text-xl sm:text-2xl font-bold text-amber-700 mt-1">¥0</div>
+          <div id="stat-expense-excl" class="text-[11px] text-slate-400 mt-1">支払経費(税抜): ¥0</div>
         </div>
       </div>
 
-      <!-- 一覧操作＆同期ステータス -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2">
+      <!-- 同期ステータス通知バナー -->
+      <div id="sync-feedback-banner" class="hidden rounded-xl border px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border-slate-200 text-slate-700">
+        <div id="sync-feedback-text"></div>
+        <button type="button" onclick="document.getElementById('sync-feedback-banner').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold self-end sm:self-center">✕</button>
+      </div>
+
+      <!-- 実績一覧テーブルカード -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- ツールバー -->
+        <div class="p-4 sm:p-5 border-b border-slate-100 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-base font-bold text-slate-800">実績一覧</h3>
-            <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-lg">
-              並び順：日付(昇順) → エリア(北→南) → 名前(50音) → 種別
-            </span>
-            <button type="button" onclick="applySortOrderNow()" class="px-2.5 py-1 text-[11px] font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg transition">
-              ⇅ 並び替え実行
-            </button>
-            <button type="button" id="btn-manual-pull" onclick="syncFromSpreadsheet(false)" class="px-3 py-1.5 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl transition">
-              ↓ シートから読込
-            </button>
-            <button type="button" id="btn-manual-push" onclick="syncToSpreadsheet(false)" class="px-3 py-1.5 text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl transition">
-              ↑ シートへ書込
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="applySortOrderNow()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
+                ⇅ 並び順整列
+              </button>
+              <button type="button" id="btn-manual-pull" onclick="syncFromSpreadsheet(false)" class="px-3 py-1.5 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl transition">
+                ↓ シートから読込
+              </button>
+              <button type="button" id="btn-manual-push" onclick="syncToSpreadsheet(false)" class="px-3 py-1.5 text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl transition">
+                ↑ シートへ書込
+              </button>
+              <button type="button" onclick="copyReportSummary()" class="px-3 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl transition">
+                📋 報告テキストコピー
+              </button>
+              <button type="button" onclick="exportCSV()" class="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition">
+                📥 CSV出力
+              </button>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="copyReportSummary()" class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
-              📋 報告テキストをコピー
-            </button>
-            <button type="button" onclick="exportCSV()" class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
-              📥 CSV出力
-            </button>
+          <!-- フィルター -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-1">対象年月</label>
+              <input type="month" id="filter-month" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-1">エリア</label>
+              <select id="filter-area" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
+                <option value="">すべて</option>
+                <option value="東北・北海道">東北・北海道</option>
+                <option value="北関東">北関東</option>
+                <option value="中部">中部</option>
+                <option value="関西">関西</option>
+                <option value="中国・四国">中国・四国</option>
+                <option value="九州">九州</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-1">担当者</label>
+              <select id="filter-staff" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
+                <option value="">すべて</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-1">種別</label>
+              <select id="filter-type" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
+                <option value="">すべて</option>
+                <option value="緊急">緊急</option>
+                <option value="通常">通常</option>
+                <option value="定期点検">定期点検</option>
+                <option value="その他">その他</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-1">キーワード</label>
+              <input type="text" id="filter-keyword" oninput="renderRecords()" placeholder="PCJNo・ロッカー・備考" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
+            </div>
+            <div class="flex items-end">
+              <button type="button" onclick="resetFilters()" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
+                条件リセット
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- スプレッドシート同期ステータスバナー -->
-        <div id="sync-feedback-banner" class="hidden rounded-xl border px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div id="sync-feedback-text" class="leading-relaxed"></div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="openSheetSettingsModal()" class="px-2.5 py-1 font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-lg transition">
-              連携設定・GASコード確認
-            </button>
-            <button type="button" onclick="document.getElementById('sync-feedback-banner').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 px-1 font-bold">✕</button>
-          </div>
-        </div>
-
-        <!-- フィルターバー -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2 border-t border-slate-100">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">対象年月</label>
-            <input type="month" id="filter-month" autocomplete="off" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">エリア</label>
-            <select id="filter-area" autocomplete="off" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
-              <option value="">すべて</option>
-              <option value="東北・北海道">東北・北海道</option>
-              <option value="北関東">北関東</option>
-              <option value="中部">中部</option>
-              <option value="関西">関西</option>
-              <option value="中国・四国">中国・四国</option>
-              <option value="九州">九州</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">担当者</label>
-            <select id="filter-staff" autocomplete="off" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
-              <option value="">すべて</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">種別</label>
-            <select id="filter-type" autocomplete="off" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
-              <option value="">すべて</option>
-              <option value="緊急">緊急</option>
-              <option value="通常">通常</option>
-              <option value="定期点検">定期点検</option>
-              <option value="その他">その他</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">キーワード検索</label>
-            <input type="text" id="filter-keyword" autocomplete="off" oninput="renderRecords()" placeholder="PCJNo / ロッカー / 特記" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
-          </div>
-          <div class="flex items-end">
-            <button type="button" onclick="resetFilters()" class="w-full py-1.5 px-3 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
-              絞り込み解除
-            </button>
-          </div>
-        </div>
-
-        <!-- テーブル -->
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
-          <table class="min-w-full divide-y divide-slate-200 text-xs">
-            <thead class="bg-slate-50 text-slate-600 font-semibold">
+        <!-- テーブル本体 -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
               <tr>
-                <th class="px-3 py-2.5 text-left whitespace-nowrap">実施日 / PCJNo.</th>
-                <th class="px-3 py-2.5 text-left whitespace-nowrap">エリア / 担当者</th>
-                <th class="px-3 py-2.5 text-left">ロッカー名 / 住所</th>
-                <th class="px-3 py-2.5 text-center whitespace-nowrap">種別</th>
-                <th class="px-3 py-2.5 text-right whitespace-nowrap">請求(税抜/税込)</th>
-                <th class="px-3 py-2.5 text-right whitespace-nowrap">支払報酬(税抜)</th>
-                <th class="px-3 py-2.5 text-right whitespace-nowrap">経費(税抜/合計)</th>
-                <th class="px-3 py-2.5 text-right whitespace-nowrap">支払総額(税抜/税込)</th>
-                <th class="px-3 py-2.5 text-left">特記事項</th>
-                <th class="px-3 py-2.5 text-center whitespace-nowrap sticky right-0 z-10 bg-slate-50 border-l border-slate-200 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]">操作</th>
+                <th class="px-3 py-3 font-bold whitespace-nowrap">実施日 / PCJNo.</th>
+                <th class="px-3 py-3 font-bold whitespace-nowrap">エリア / 担当者</th>
+                <th class="px-3 py-3 font-bold whitespace-nowrap">ロッカー名 / 住所</th>
+                <th class="px-3 py-3 font-bold text-center whitespace-nowrap">種別</th>
+                <th class="px-3 py-3 font-bold text-right whitespace-nowrap">請求金額(税抜)</th>
+                <th class="px-3 py-3 font-bold text-right whitespace-nowrap">支払報酬(税抜)</th>
+                <th class="px-3 py-3 font-bold text-right whitespace-nowrap">支払経費(税抜)</th>
+                <th class="px-3 py-3 font-bold text-right whitespace-nowrap">支払総額(税抜/税込)</th>
+                <th class="px-3 py-3 font-bold whitespace-nowrap">特記事項</th>
+                <th class="px-3 py-3 font-bold text-center whitespace-nowrap sticky right-0 z-10 bg-slate-50 border-l border-slate-200">操作</th>
               </tr>
             </thead>
-            <tbody id="records-table-body" class="divide-y divide-slate-100 bg-white">
+            <tbody id="records-table-body" class="divide-y divide-slate-100">
               <tr>
-                <td colspan="10" class="px-4 py-8 text-center text-slate-400">実績データがありません</td>
+                <td colspan="10" class="px-4 py-8 text-center text-slate-400">読み込み中...</td>
               </tr>
             </tbody>
           </table>
@@ -476,219 +477,200 @@
     </section>
 
     <!-- ========================================================= -->
-    <!-- TAB 2: 支払明細書作成（編集サイドバー付き）                 -->
+    <!-- TAB 2: 支払明細書作成                                      -->
     <!-- ========================================================= -->
-    <section id="view-statement" class="hidden space-y-5">
-      <!-- 対象選択バー -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-end justify-between gap-4 no-print">
-        <div class="flex flex-wrap items-end gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">対象年月</label>
-            <input type="month" id="stmt-month" onchange="renderStatement()" class="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">対象担当者</label>
-            <select id="stmt-staff" onchange="handleStatementStaffChange()" class="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white min-w-[180px]">
-              <option value="">担当者を選択</option>
-            </select>
-          </div>
-        </div>
-        <button type="button" onclick="window.print()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition">
-          🖨️ 印刷 / PDF保存
-        </button>
-      </div>
-
-      <!-- 2カラム：左に編集サイドバー / 右に明細書プレビュー -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-        <!-- 編集サイドバー -->
-        <aside class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5 no-print">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-sm font-bold text-slate-800">✏️ 支払明細書 編集サイドバー</h3>
-            <span class="text-[11px] text-slate-400">即時反映</span>
-          </div>
-
-          <!-- 1. 帳票ヘッダー・発行元 -->
-          <div class="space-y-3">
-            <div class="text-xs font-bold text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg">1. 帳票ヘッダー・発行元</div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-500 mb-1">書類タイトル</label>
-                <input type="text" id="stmt-edit-title" oninput="saveStatementConfig(); renderStatement();" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-500 mb-1">発行日</label>
-                <input type="date" id="stmt-edit-issueDate" onchange="saveStatementConfig(); renderStatement();" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
-              </div>
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-500 mb-1">お支払先敬称</label>
-                <select id="stmt-edit-honorific" onchange="saveStatementConfig(); renderStatement();" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
-                  <option value="様">様</option>
-                  <option value="御中">御中</option>
-                  <option value="">なし</option>
-                </select>
-              </div>
-              <div class="col-span-2">
-                <label class="block text-[11px] font-semibold text-slate-500 mb-1">発行元名</label>
-                <input type="text" id="stmt-edit-issuerName" oninput="saveStatementConfig(); renderStatement();" placeholder="例：株式会社〇〇" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">発行元 連絡先・登録番号</label>
-              <textarea id="stmt-edit-issuerInfo" rows="2" oninput="saveStatementConfig(); renderStatement();" placeholder="住所・TEL・インボイス登録番号など" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl"></textarea>
-            </div>
-          </div>
-
-          <!-- 2. 振込先口座 -->
-          <div class="space-y-2.5 pt-2 border-t border-slate-100">
-            <div class="text-xs font-bold text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg">2. お支払先・振込先口座</div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">振込先口座情報</label>
-              <textarea id="stmt-edit-bank" rows="2" oninput="renderStatement()" placeholder="銀行名・支店名・口座種別・口座番号・名義" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl"></textarea>
-            </div>
-            <button type="button" onclick="saveStatementBankToStaff()" class="w-full py-1.5 px-3 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl transition">
-              💾 振込先を担当者マスタへ保存
-            </button>
-          </div>
-
-          <!-- 3. 明細行の個別編集 -->
-          <div class="space-y-2.5 pt-2 border-t border-slate-100">
-            <div class="text-xs font-bold text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg">3. 明細行の個別編集</div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">編集する明細行（右表クリックでも選択可）</label>
-              <select id="stmt-edit-line-select" onchange="loadStatementLineEditor()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
-                <option value="">対象明細を選択</option>
-              </select>
-            </div>
-
-            <div id="stmt-line-editor-box" class="hidden space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500">実施日</label>
-                  <input type="date" id="stmt-line-date" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white" />
-                </div>
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500">種別</label>
-                  <select id="stmt-line-type" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white">
-                    <option value="緊急">緊急</option>
-                    <option value="通常">通常</option>
-                    <option value="定期点検">定期点検</option>
-                    <option value="その他">その他</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-500">ロッカー名</label>
-                <input type="text" id="stmt-line-locker" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white" />
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500">支払報酬(税抜)</label>
-                  <input type="number" id="stmt-line-fee" min="0" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white" />
-                </div>
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500">遠方手当(税込)</label>
-                  <input type="number" id="stmt-line-remote" min="0" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white" />
-                </div>
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500">立替高速代(税込)</label>
-                  <input type="number" id="stmt-line-highway" min="0" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white" />
-                </div>
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500">立替経費(税込)</label>
-                  <input type="number" id="stmt-line-expense" min="0" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white" />
-                </div>
-                <div class="col-span-2">
-                  <label class="block text-[10px] font-semibold text-slate-500">その他支払(税抜)</label>
-                  <input type="number" id="stmt-line-other" min="0" class="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white" />
-                </div>
-              </div>
-              <button type="button" onclick="applyStatementLineEdit()" class="w-full py-1.5 px-3 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">
-                ✓ この明細の変更を保存
+    <section id="view-statement" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側：設定・編集サイドバー -->
+        <div class="lg:col-span-4 space-y-4 no-print">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 class="text-sm font-bold text-slate-800">📄 支払明細書の設定・編集</h3>
+              <button type="button" onclick="window.print()" class="px-3 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition">
+                🖨️ 印刷 / PDF保存
               </button>
             </div>
-          </div>
 
-          <!-- 4. 備考・お支払条件メモ -->
-          <div class="space-y-2 pt-2 border-t border-slate-100">
-            <div class="text-xs font-bold text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg">4. 備考・お支払条件メモ</div>
-            <textarea id="stmt-edit-notes" rows="3" oninput="saveStatementConfig(); renderStatement();" placeholder="お振込予定日・振込手数料の負担区分など" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl"></textarea>
-          </div>
-        </aside>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">対象年月</label>
+                <input type="month" id="stmt-month" onchange="renderStatement()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">担当者</label>
+                <select id="stmt-staff" onchange="handleStatementStaffChange()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white">
+                  <option value="">担当者を選択</option>
+                </select>
+              </div>
+            </div>
 
-        <!-- 支払明細書プレビュー本体 -->
-        <div id="printable-statement-area" class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-10 space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-slate-800 pb-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">書類タイトル</label>
+                <input type="text" id="stmt-edit-title" oninput="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">発行日</label>
+                <input type="date" id="stmt-edit-issueDate" onchange="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">敬称</label>
+                <input type="text" id="stmt-edit-honorific" oninput="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">発行元名</label>
+                <input type="text" id="stmt-edit-issuerName" placeholder="例: 株式会社〇〇" oninput="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              </div>
+            </div>
+
             <div>
-              <h2 id="stmt-preview-title" class="text-2xl font-bold tracking-widest text-slate-900">支払明細書</h2>
-              <p id="stmt-preview-period" class="text-xs text-slate-500 mt-1">対象期間：----年--月分</p>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">発行元住所・連絡先</label>
+              <textarea id="stmt-edit-issuerInfo" rows="2" placeholder="〒000-0000 住所 / TEL / 登録番号" oninput="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
             </div>
-            <div class="text-left sm:text-right text-xs text-slate-600 space-y-1">
-              <div id="stmt-preview-issueDate">発行日：----/--/--</div>
-              <div id="stmt-preview-issuerName" class="font-bold text-sm text-slate-900"></div>
-              <div id="stmt-preview-issuerInfo" class="whitespace-pre-line text-[11px] text-slate-500"></div>
-            </div>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-            <div class="border-b border-slate-400 pb-2">
-              <div class="text-[11px] text-slate-500">お支払先</div>
-              <div id="stmt-preview-recipient" class="text-lg font-bold text-slate-900 mt-0.5">担当者未選択</div>
-            </div>
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
-              <div class="font-semibold text-slate-600 mb-1">お振込先口座</div>
-              <div id="stmt-preview-bank" class="whitespace-pre-line text-slate-800">（未設定）</div>
-            </div>
-          </div>
-
-          <!-- 合計金額ボックス -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-900 text-white rounded-xl p-4">
             <div>
-              <div class="text-[11px] text-slate-400">支払報酬(税抜)</div>
-              <div id="stmt-sum-fee-excl" class="text-base sm:text-lg font-bold mt-0.5">¥0</div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold text-slate-700">振込先口座</label>
+                <button type="button" onclick="saveStatementBankToStaff()" class="text-[11px] font-semibold text-sky-600 hover:underline">
+                  マスタへ保存
+                </button>
+              </div>
+              <input type="text" id="stmt-edit-bank" placeholder="〇〇銀行 〇〇支店 普通 1234567" oninput="renderStatement()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
             </div>
+
             <div>
-              <div class="text-[11px] text-slate-400">経費合計</div>
-              <div id="stmt-sum-exp-total" class="text-base sm:text-lg font-bold mt-0.5">¥0</div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">備考・注記</label>
+              <textarea id="stmt-edit-notes" rows="2" oninput="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
             </div>
-            <div>
-              <div class="text-[11px] text-slate-400">消費税等(10%)</div>
-              <div id="stmt-sum-tax" class="text-base sm:text-lg font-bold mt-0.5">¥0</div>
-            </div>
-            <div class="border-t sm:border-t-0 sm:border-l border-slate-700 pt-2 sm:pt-0 sm:pl-3">
-              <div class="text-[11px] text-amber-300 font-semibold">お支払総額(税込)</div>
-              <div id="stmt-sum-grand-total" class="text-lg sm:text-xl font-bold text-amber-400 mt-0.5">¥0</div>
+
+            <!-- 明細行の個別クイック編集 -->
+            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+              <label class="block text-xs font-bold text-slate-700">✏️ 明細行の個別修正</label>
+              <select id="stmt-edit-line-select" onchange="loadStatementLineEditor()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white">
+                <option value="">対象明細を選択</option>
+              </select>
+
+              <div id="stmt-line-editor-box" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600">実施日</label>
+                    <input type="date" id="stmt-line-date" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600">種別</label>
+                    <select id="stmt-line-type" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                      <option value="緊急">緊急</option>
+                      <option value="通常">通常</option>
+                      <option value="定期点検">定期点検</option>
+                      <option value="その他">その他</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600">ロッカー名</label>
+                  <input type="text" id="stmt-line-locker" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600">支払報酬(税抜)</label>
+                    <input type="number" id="stmt-line-fee" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600">遠方手当(税込)</label>
+                    <input type="number" id="stmt-line-remote" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600">立替高速代(税込)</label>
+                    <input type="number" id="stmt-line-highway" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600">立替経費(税込)</label>
+                    <input type="number" id="stmt-line-expense" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600">その他支払(税抜)</label>
+                  <input type="number" id="stmt-line-other" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                </div>
+                <button type="button" onclick="applyStatementLineEdit()" class="w-full py-2 text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-xl transition">
+                  ✓ この明細行を更新
+                </button>
+              </div>
             </div>
           </div>
+        </div>
 
-          <!-- 明細テーブル -->
-          <div class="overflow-x-auto border border-slate-300 rounded-xl">
-            <table class="min-w-full divide-y divide-slate-300 text-xs">
-              <thead class="bg-slate-100 text-slate-700 font-semibold">
-                <tr>
-                  <th class="px-2.5 py-2 text-left">実施日</th>
-                  <th class="px-2.5 py-2 text-left">PCJNo.</th>
-                  <th class="px-2.5 py-2 text-left">ロッカー名</th>
-                  <th class="px-2.5 py-2 text-center">種別</th>
-                  <th class="px-2.5 py-2 text-right">報酬(税抜)</th>
-                  <th class="px-2.5 py-2 text-right">経費合計</th>
-                  <th class="px-2.5 py-2 text-right">小計(税込)</th>
-                </tr>
-              </thead>
-              <tbody id="stmt-table-body" class="divide-y divide-slate-200">
-                <tr>
-                  <td colspan="7" class="px-4 py-8 text-center text-slate-400">対象年月と担当者を選択してください</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <!-- 右側：A4支払明細書プレビュー -->
+        <div class="lg:col-span-8">
+          <div id="printable-statement-area" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-10 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-slate-800 pb-4">
+              <div>
+                <h2 id="stmt-preview-title" class="text-2xl font-bold tracking-widest text-slate-900">支払明細書</h2>
+                <p id="stmt-preview-period" class="text-xs font-semibold text-slate-600 mt-1">対象期間：----年--月分</p>
+              </div>
+              <div class="text-right text-xs space-y-1">
+                <div id="stmt-preview-issueDate" class="text-slate-600">発行日：----/--/--</div>
+                <div id="stmt-preview-issuerName" class="font-bold text-sm text-slate-900"></div>
+                <div id="stmt-preview-issuerInfo" class="text-slate-500 whitespace-pre-line"></div>
+              </div>
+            </div>
 
-          <!-- 備考欄 -->
-          <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50 text-xs">
-            <div class="font-semibold text-slate-600 mb-1">備考</div>
-            <div id="stmt-preview-notes" class="whitespace-pre-line text-slate-700 min-h-[2.5rem]"></div>
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <div id="stmt-preview-recipient" class="text-lg font-bold text-slate-900 border-b border-slate-400 pb-1 inline-block min-w-[200px]">
+                  担当者未選択
+                </div>
+                <div class="text-xs text-slate-500 mt-2">お振込先：<span id="stmt-preview-bank" class="font-semibold text-slate-700">（振込先未設定）</span></div>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-300 rounded-xl p-3.5 min-w-[240px] space-y-1.5 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-slate-600">支払報酬(税抜)</span>
+                  <span id="stmt-sum-fee-excl" class="font-semibold">¥0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-600">経費合計</span>
+                  <span id="stmt-sum-exp-total" class="font-semibold">¥0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-600">消費税等</span>
+                  <span id="stmt-sum-tax" class="font-semibold">¥0</span>
+                </div>
+                <div class="flex justify-between pt-1.5 border-t border-slate-300 text-sm font-bold text-slate-900">
+                  <span>お支払合計(税込)</span>
+                  <span id="stmt-sum-grand-total">¥0</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse border border-slate-300">
+                <thead class="bg-slate-100 text-slate-700">
+                  <tr>
+                    <th class="border border-slate-300 px-2.5 py-2 text-left">実施日</th>
+                    <th class="border border-slate-300 px-2.5 py-2 text-left">PCJNo.</th>
+                    <th class="border border-slate-300 px-2.5 py-2 text-left">ロッカー名</th>
+                    <th class="border border-slate-300 px-2.5 py-2 text-center">種別</th>
+                    <th class="border border-slate-300 px-2.5 py-2 text-right">報酬(税抜)</th>
+                    <th class="border border-slate-300 px-2.5 py-2 text-right">経費合計</th>
+                    <th class="border border-slate-300 px-2.5 py-2 text-right">支払総額(税込)</th>
+                  </tr>
+                </thead>
+                <tbody id="stmt-table-body" class="divide-y divide-slate-200">
+                  <tr>
+                    <td colspan="7" class="px-4 py-8 text-center text-slate-400">対象年月と担当者を選択してください</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 text-xs text-slate-600">
+              <div class="font-bold text-slate-700 mb-1">備考</div>
+              <div id="stmt-preview-notes" class="whitespace-pre-line">上記の通りお支払いいたします。</div>
+            </div>
           </div>
         </div>
       </div>
@@ -698,16 +680,16 @@
     <!-- TAB 3: 分析ダッシュボード                                  -->
     <!-- ========================================================= -->
     <section id="view-dashboard" class="hidden space-y-6">
-      <!-- フィルターバー -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-end justify-between gap-4">
-        <div class="flex flex-wrap items-end gap-3">
+      <!-- フィルター -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-wrap items-end justify-between gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">対象年月（空欄で全期間）</label>
-            <input type="month" id="dash-month" onchange="renderDashboard()" class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">対象年月</label>
+            <input type="month" id="dash-month" onchange="renderDashboard()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">エリア</label>
-            <select id="dash-area" onchange="renderDashboard()" class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white">
+            <select id="dash-area" onchange="renderDashboard()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white">
               <option value="">全エリア</option>
               <option value="東北・北海道">東北・北海道</option>
               <option value="北関東">北関東</option>
@@ -719,87 +701,86 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">担当者</label>
-            <select id="dash-staff" onchange="renderDashboard()" class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white">
+            <select id="dash-staff" onchange="renderDashboard()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white">
               <option value="">全担当者</option>
             </select>
           </div>
         </div>
-        <button type="button" onclick="resetDashboardFilters()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
-          全期間・全条件に戻す
+        <button type="button" onclick="resetDashboardFilters()" class="px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
+          フィルターリセット
         </button>
       </div>
 
-      <!-- KPIサマリーカード (6指標) -->
+      <!-- KPI カード -->
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-semibold text-slate-500">総作業件数</div>
-          <div id="dash-kpi-count" class="text-2xl font-bold text-slate-900 mt-1">0件</div>
-          <div id="dash-kpi-urgent-ratio" class="text-[11px] text-rose-600 font-medium mt-0.5">緊急比率: 0%</div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-500">総件数</div>
+          <div id="dash-kpi-count" class="text-xl font-bold text-slate-900 mt-1">0件</div>
+          <div id="dash-kpi-urgent-ratio" class="text-[11px] text-rose-600 mt-1">緊急比率: 0.0%</div>
         </div>
-        <div class="bg-white rounded-2xl border border-indigo-200 p-4 shadow-sm">
-          <div class="text-xs font-semibold text-indigo-600">請求金額(税抜)</div>
-          <div id="dash-kpi-billing" class="text-xl sm:text-2xl font-bold text-indigo-700 mt-1">¥0</div>
-          <div id="dash-kpi-billing-avg" class="text-[11px] text-slate-400 mt-0.5">平均単価: ¥0</div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-semibold text-indigo-600">請求総額(税抜)</div>
+          <div id="dash-kpi-billing" class="text-xl font-bold text-indigo-700 mt-1">¥0</div>
+          <div id="dash-kpi-billing-avg" class="text-[11px] text-slate-400 mt-1">平均単価: ¥0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-semibold text-slate-600">支払報酬(税抜)</div>
-          <div id="dash-kpi-fee" class="text-xl sm:text-2xl font-bold text-slate-800 mt-1">¥0</div>
-          <div id="dash-kpi-fee-avg" class="text-[11px] text-slate-400 mt-0.5">平均報酬: ¥0</div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-600">支払報酬(税抜)</div>
+          <div id="dash-kpi-fee" class="text-xl font-bold text-slate-900 mt-1">¥0</div>
+          <div id="dash-kpi-fee-avg" class="text-[11px] text-slate-400 mt-1">平均報酬: ¥0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-semibold text-amber-700">支払経費(税抜)</div>
-          <div id="dash-kpi-exp" class="text-xl sm:text-2xl font-bold text-amber-600 mt-1">¥0</div>
-          <div id="dash-kpi-exp-incl" class="text-[11px] text-slate-400 mt-0.5">経費税込合計: ¥0</div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-semibold text-amber-700">支払経費(税抜)</div>
+          <div id="dash-kpi-exp" class="text-xl font-bold text-amber-700 mt-1">¥0</div>
+          <div id="dash-kpi-exp-incl" class="text-[11px] text-slate-400 mt-1">経費合計: ¥0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-semibold text-slate-600">支払総額(税抜)</div>
-          <div id="dash-kpi-pay-total" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">¥0</div>
-          <div id="dash-kpi-pay-incl" class="text-[11px] text-slate-400 mt-0.5">支払総額(税込): ¥0</div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-600">支払総額(税抜)</div>
+          <div id="dash-kpi-pay-total" class="text-xl font-bold text-slate-900 mt-1">¥0</div>
+          <div id="dash-kpi-pay-incl" class="text-[11px] text-slate-400 mt-1">支払総額(税込): ¥0</div>
         </div>
-        <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
-          <div class="text-xs font-semibold text-emerald-700">利益率 / 粗利(税抜)</div>
-          <div id="dash-kpi-margin-rate" class="text-2xl font-bold text-emerald-600 mt-1">0.0%</div>
-          <div id="dash-kpi-gross-profit" class="text-[11px] text-emerald-800 font-semibold mt-0.5">粗利額: ¥0</div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-[11px] font-semibold text-emerald-700">粗利率</div>
+          <div id="dash-kpi-margin-rate" class="text-xl font-bold text-emerald-700 mt-1">0.0%</div>
+          <div id="dash-kpi-gross-profit" class="text-[11px] text-emerald-600 font-semibold mt-1">粗利額: ¥0</div>
         </div>
       </div>
 
-      <!-- 月別推移＆種別構成比 -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- 月別実績推移（直近12ヶ月） -->
-        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-bold text-slate-800">月別実績推移（直近12ヶ月）</h3>
-              <p class="text-[11px] text-slate-400">棒グラフをクリックすると対象月を絞り込めます</p>
-            </div>
+      <!-- 月別推移＆種別構成 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-800">直近12ヶ月 請求(税抜) / 支払(税抜) 推移</h3>
             <div class="flex items-center gap-3 text-[11px]">
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block"></span>請求(税抜)</span>
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>支払総額(税抜)</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block"></span>請求</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>支払</span>
             </div>
           </div>
-          <div id="dash-monthly-chart" class="grid grid-cols-12 gap-1.5 sm:gap-2 items-end h-52 pt-6 pb-2 border-b border-slate-100"></div>
+          <div id="dash-monthly-chart" class="grid grid-cols-12 gap-1 h-44 items-end pt-2 border-b border-slate-100"></div>
         </div>
 
-        <!-- 種別構成比 -->
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
           <h3 class="text-sm font-bold text-slate-800">種別構成比</h3>
           <div id="dash-type-breakdown" class="space-y-3"></div>
+          <div class="pt-3 border-t border-slate-100">
+            <h4 class="text-xs font-bold text-slate-700 mb-2.5">経費内訳</h4>
+            <div id="dash-expense-breakdown" class="space-y-2.5"></div>
+          </div>
         </div>
       </div>
 
-      <!-- エリア別分布＆経費内訳 -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-          <h3 class="text-sm font-bold text-slate-800">エリア別実績・利益率</h3>
+      <!-- エリア別・担当者別・ロッカー別 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 font-bold text-sm text-slate-800">エリア別集計</div>
           <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-xs">
-              <thead class="bg-slate-50 text-slate-600 font-semibold">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 text-slate-600">
                 <tr>
                   <th class="px-3 py-2 text-left">エリア</th>
                   <th class="px-3 py-2 text-right">件数</th>
-                  <th class="px-3 py-2 text-right">請求(税抜)</th>
-                  <th class="px-3 py-2 text-right">支払総額(税抜)</th>
-                  <th class="px-3 py-2 text-right">利益率</th>
+                  <th class="px-3 py-2 text-right">請求</th>
+                  <th class="px-3 py-2 text-right">支払</th>
+                  <th class="px-3 py-2 text-right">粗利率</th>
                 </tr>
               </thead>
               <tbody id="dash-area-table" class="divide-y divide-slate-100"></tbody>
@@ -807,25 +788,17 @@
           </div>
         </div>
 
-        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <h3 class="text-sm font-bold text-slate-800">経費項目内訳</h3>
-          <div id="dash-expense-breakdown" class="space-y-3"></div>
-        </div>
-      </div>
-
-      <!-- 担当者別ランキング＆ロッカー別TOP10 -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-          <h3 class="text-sm font-bold text-slate-800">担当者別実績ランキング</h3>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 font-bold text-sm text-slate-800">担当者別実績</div>
           <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-xs">
-              <thead class="bg-slate-50 text-slate-600 font-semibold">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 text-slate-600">
                 <tr>
                   <th class="px-3 py-2 text-left">担当者</th>
                   <th class="px-3 py-2 text-right">件数</th>
-                  <th class="px-3 py-2 text-right">請求(税抜)</th>
-                  <th class="px-3 py-2 text-right">支払総額(税抜)</th>
-                  <th class="px-3 py-2 text-right">利益率</th>
+                  <th class="px-3 py-2 text-right">請求</th>
+                  <th class="px-3 py-2 text-right">支払</th>
+                  <th class="px-3 py-2 text-right">粗利率</th>
                 </tr>
               </thead>
               <tbody id="dash-staff-table" class="divide-y divide-slate-100"></tbody>
@@ -833,16 +806,16 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-          <h3 class="text-sm font-bold text-slate-800">ロッカー別対応ランキング TOP10</h3>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 font-bold text-sm text-slate-800">出動回数 TOP10 ロッカー</div>
           <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-xs">
-              <thead class="bg-slate-50 text-slate-600 font-semibold">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 text-slate-600">
                 <tr>
                   <th class="px-3 py-2 text-left">ロッカー名</th>
-                  <th class="px-3 py-2 text-right">総件数</th>
-                  <th class="px-3 py-2 text-right">うち緊急</th>
-                  <th class="px-3 py-2 text-right">請求(税抜)</th>
+                  <th class="px-3 py-2 text-right">合計</th>
+                  <th class="px-3 py-2 text-right">緊急</th>
+                  <th class="px-3 py-2 text-right">請求</th>
                 </tr>
               </thead>
               <tbody id="dash-locker-table" class="divide-y divide-slate-100"></tbody>
@@ -851,154 +824,126 @@
         </div>
       </div>
     </section>
+
   </main>
 
   <!-- ========================================================= -->
-  <!-- MODAL 1: 担当者マスタ（エリア別・編集対応）                 -->
+  <!-- MODAL 1: 担当者マスタ管理モーダル                          -->
   <!-- ========================================================= -->
   <div id="staff-modal" onclick="if (event.target === this) closeStaffModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">👥 担当者マスタ（エリア別）</h3>
-          <p class="text-xs text-slate-500">登録・編集した担当者は実績フォームのエリア連動プルダウンに即時反映されます</p>
-        </div>
-        <button type="button" onclick="closeStaffModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="text-base font-bold text-slate-900">👥 担当者マスタ管理</h3>
+        <button type="button" onclick="closeStaffModal()" class="w-8 h-8 rounded-full hover:bg-slate-200 flex items-center justify-center text-slate-500 font-bold">✕</button>
       </div>
 
-      <!-- 追加・編集フォーム -->
-      <div class="p-5 bg-slate-50 border-b border-slate-200 space-y-3">
-        <div class="flex items-center justify-between">
-          <span id="staff-form-mode-label" class="text-xs font-bold text-slate-700">＋ 新規担当者の追加</span>
-          <button type="button" id="btn-cancel-staff-edit" onclick="resetStaffForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800">✕ 編集キャンセル</button>
-        </div>
-        <input type="hidden" id="edit-staff-index" value="-1" />
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div class="sm:col-span-3">
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">担当エリア</label>
-            <select id="staff-input-area" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white">
-              <option value="東北・北海道">東北・北海道</option>
-              <option value="北関東">北関東</option>
-              <option value="中部">中部</option>
-              <option value="関西">関西</option>
-              <option value="中国・四国">中国・四国</option>
-              <option value="九州">九州</option>
-            </select>
+      <div class="p-6 overflow-y-auto space-y-5">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="staff-form-mode-label" class="text-xs font-bold text-slate-700">＋ 新規担当者の追加</span>
+            <button type="button" id="btn-cancel-staff-edit" onclick="resetStaffForm()" class="hidden text-xs text-slate-500 hover:underline">キャンセル</button>
           </div>
-          <div class="sm:col-span-3">
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">担当者名 <span class="text-rose-500">*</span></label>
-            <input type="text" id="staff-input-name" placeholder="例：山田 太郎" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+          <input type="hidden" id="edit-staff-index" value="-1" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">担当エリア</label>
+              <select id="staff-input-area" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white">
+                <option value="東北・北海道">東北・北海道</option>
+                <option value="北関東">北関東</option>
+                <option value="中部">中部</option>
+                <option value="関西">関西</option>
+                <option value="中国・四国">中国・四国</option>
+                <option value="九州">九州</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">担当者名 *</label>
+              <input type="text" id="staff-input-name" placeholder="例: 山田 太郎" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">振込先口座</label>
+              <input type="text" id="staff-input-bank" placeholder="銀行名・支店・口座番号" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+            </div>
           </div>
-          <div class="sm:col-span-4">
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">振込先口座メモ</label>
-            <input type="text" id="staff-input-bank" placeholder="例：〇〇銀行 〇〇支店 普通 1234567" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
-          </div>
-          <div class="sm:col-span-2 flex items-end">
-            <button type="button" id="btn-save-staff" onclick="handleSaveStaff()" class="w-full py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition">
+          <div class="flex justify-end">
+            <button type="button" id="btn-save-staff" onclick="handleSaveStaff()" class="px-4 py-2 text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-xl transition">
               追加する
             </button>
           </div>
         </div>
-      </div>
 
-      <!-- エリア別一覧 -->
-      <div id="staff-grouped-list" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
+        <div id="staff-grouped-list" class="space-y-3"></div>
+      </div>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODAL 2: Googleスプレッドシート連携設定                    -->
+  <!-- MODAL 2: Googleスプレッドシート連携設定モーダル             -->
   <!-- ========================================================= -->
   <div id="sheet-modal" onclick="if (event.target === this) closeSheetSettingsModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">📊 Googleスプレッドシート連携設定</h3>
-          <p class="text-xs text-slate-500">Google Apps Script（GAS）のウェブアプリURLを設定して双方向同期します</p>
-        </div>
-        <button type="button" onclick="closeSheetSettingsModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/70">
+        <h3 class="text-base font-bold text-slate-900">📊 Googleスプレッドシート連携設定</h3>
+        <button type="button" onclick="closeSheetSettingsModal()" class="w-8 h-8 rounded-full hover:bg-emerald-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
       </div>
 
       <div class="p-6 overflow-y-auto space-y-5 text-xs">
         <div class="space-y-2">
           <label class="block font-bold text-slate-700">GAS ウェブアプリ URL（/exec）</label>
-          <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/xxxxx/exec" class="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-400" />
-          <div class="space-y-2 pt-1">
-            <label class="inline-flex items-center gap-2 cursor-pointer">
+          <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl font-mono" />
+          <div class="flex flex-wrap items-center gap-4 pt-1">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" id="gas-auto-sync" checked class="rounded text-emerald-600" />
-              <span class="font-medium text-slate-700">登録・編集・削除時に自動でスプレッドシートへ書き込む</span>
+              <span>登録・編集・削除時に自動書込</span>
             </label>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" id="gas-auto-pull" checked class="rounded text-emerald-600" />
-                <span class="font-medium text-slate-700">起動時・画面復帰時に自動でシートから最新データを読み込む</span>
-              </label>
-              <button type="button" onclick="saveSheetSettings()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition">
-                設定を保存
-              </button>
-            </div>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" id="gas-auto-pull" checked class="rounded text-emerald-600" />
+              <span>起動・画面復帰時に自動読込</span>
+            </label>
           </div>
-        </div>
-
-        <!-- URL保持用ブックマークリンク -->
-        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div class="text-[11px] text-emerald-900">
-            <span class="font-bold">💡 ブラウザ履歴消去対策：</span>専用URLから開くと毎回URL設定なしで自動接続されます
+          <div class="flex flex-wrap items-center gap-2 pt-2">
+            <button type="button" onclick="saveSheetSettings()" class="px-4 py-2 font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition">
+              設定を保存
+            </button>
+            <button type="button" id="btn-test-sheet" onclick="testSpreadsheetConnection()" class="px-3.5 py-2 font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
+              🔌 接続テスト
+            </button>
+            <button type="button" onclick="copyBookmarkUrlWithGas()" class="px-3.5 py-2 font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl transition">
+              🔗 URL記憶リンクコピー
+            </button>
           </div>
-          <button type="button" onclick="copyBookmarkUrlWithGas()" class="px-3 py-1.5 text-[11px] font-bold bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg shrink-0 transition">
-            🔗 URL記憶済みリンクをコピー
-          </button>
+          <div id="sheet-test-result" class="hidden mt-2 p-3 rounded-xl text-xs border"></div>
         </div>
 
-        <!-- テスト＆手動同期ボタン -->
-        <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-          <button type="button" id="btn-test-sheet" onclick="testSpreadsheetConnection()" class="px-3.5 py-2 font-bold bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition">
-            🔌 接続テスト
-          </button>
-          <button type="button" onclick="syncFromSpreadsheet(false)" class="px-3.5 py-2 font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl transition">
-            ↓ シートから読込
-          </button>
-          <button type="button" onclick="syncToSpreadsheet(false)" class="px-3.5 py-2 font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl transition">
-            ↑ シートへ書込
-          </button>
-          <button type="button" onclick="copyGasTemplateCode()" class="ml-auto px-3.5 py-2 font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl transition">
-            📋 GASコードをコピー
-          </button>
-        </div>
-
-        <div id="sheet-test-result" class="hidden p-3 rounded-xl text-xs border"></div>
-
-        <!-- セットアップ手順ガイド -->
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-[11px] text-slate-600 leading-relaxed">
-          <div class="font-bold text-slate-800">📌 GAS更新・デプロイ手順</div>
-          <ol class="list-decimal list-inside space-y-1">
-            <li>上の <strong>「📋 GASコードをコピー」</strong> をクリックします。</li>
-            <li>Googleスプレッドシートのメニュー「拡張機能」→「Apps Script」を開き、既存コードをすべて消して貼り付け・保存します。</li>
-            <li>右上の「デプロイ」→「新しいデプロイ」（更新時は「デプロイを管理」→鉛筆アイコン→バージョン「新バージョン」）を開きます。</li>
-            <li>種類「ウェブアプリ」、実行するユーザー「自分」、アクセスできるユーザー <strong>「全員（Anyone）」</strong> にしてデプロイします。</li>
-          </ol>
+        <div class="border-t border-slate-100 pt-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-700">Google Apps Script（コード.gs）テンプレート</span>
+            <button type="button" onclick="copyGasTemplateCode()" class="px-3 py-1.5 font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition">
+              📋 GASコードをコピー
+            </button>
+          </div>
+          <p class="text-slate-500 leading-relaxed">
+            スプレッドシートの「拡張機能」＞「Apps Script」に貼り付けて保存し、「デプロイ」＞「新しいデプロイ（ウェブアプリ／アクセスできるユーザー：全員）」で発行されたURLを上に設定してください。
+          </p>
         </div>
       </div>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODAL 3: 実績編集モーダル                                 -->
+  <!-- MODAL 3: 実績編集モーダル                                  -->
   <!-- ========================================================= -->
   <div id="edit-record-modal" onclick="if (event.target === this) closeEditRecordModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-        <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 text-xs font-bold rounded-lg bg-sky-100 text-sky-800">実績編集</span>
-          <h3 id="modal-edit-title" class="text-base font-bold text-slate-900">実績データの編集</h3>
-        </div>
-        <button type="button" onclick="closeEditRecordModal()" class="w-8 h-8 rounded-full hover:bg-slate-200 flex items-center justify-center text-slate-500 font-bold">✕</button>
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-sky-50/70">
+        <h3 id="modal-edit-title" class="text-base font-bold text-slate-900">実績の編集</h3>
+        <button type="button" onclick="closeEditRecordModal()" class="w-8 h-8 rounded-full hover:bg-sky-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
       </div>
 
-      <form id="modal-edit-form" onsubmit="handleModalEditSubmit(event)" class="p-6 overflow-y-auto space-y-4">
+      <form onsubmit="handleModalEditSubmit(event)" class="p-6 overflow-y-auto space-y-4">
         <input type="hidden" id="modal-edit-uid" value="" />
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">PCJNo. <span class="text-rose-500">*</span></label>
             <input type="text" id="modal-input-pcjNo" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
@@ -1007,11 +952,13 @@
             <label class="block text-xs font-semibold text-slate-700 mb-1">ロッカー名 <span class="text-rose-500">*</span></label>
             <input type="text" id="modal-input-lockerName" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
           </div>
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-slate-700 mb-1">住所</label>
-            <input type="text" id="modal-input-address" oninput="handleModalAddressAutoArea()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
-          </div>
+        </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">住所（入力でエリア自動判定） <span class="text-rose-500">*</span></label>
+            <input type="text" id="modal-input-address" required oninput="handleModalAddressAutoArea()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">エリア <span class="text-rose-500">*</span></label>
             <select id="modal-input-area" required onchange="handleModalAreaChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
@@ -1024,10 +971,13 @@
               <option value="九州">九州</option>
             </select>
           </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">担当者 <span class="text-rose-500">*</span></label>
-            <select id="modal-input-staff" required onchange="handleModalTypeChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
-              <option value="">担当者を選択</option>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">担当者</label>
+            <select id="modal-input-staff" onchange="handleModalTypeChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
+              <option value="">担当者を選択（空白可）</option>
             </select>
           </div>
           <div>
@@ -1041,8 +991,11 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">実施日 <span class="text-rose-500">*</span></label>
-            <input type="date" id="modal-input-date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">実施日</label>
+            <div class="relative group">
+              <input type="date" id="modal-input-date" onchange="syncDatePlaceholderState('modal-input-date')" oninput="syncDatePlaceholderState('modal-input-date')" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400 text-transparent focus:text-slate-800" />
+              <span id="modal-input-date-placeholder" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-400 group-focus-within:hidden">実施日を選択</span>
+            </div>
           </div>
         </div>
 
@@ -1496,13 +1449,13 @@
 
       const area = normalizeAreaName(selectedArea);
       if (!area) {
-        select.innerHTML = '<option value="">先にエリアを選択してください</option>';
+        select.innerHTML = '<option value="">担当者を選択（空白可）</option>';
         return;
       }
 
       const filteredStaff = staffList.filter(s => normalizeAreaName(s.area) === area);
       if (filteredStaff.length === 0) {
-        select.innerHTML = `<option value="">（${escapeHtml(area)}に担当者が未登録です）</option>`;
+        select.innerHTML = `<option value="">未選択（${escapeHtml(area)}に担当者未登録）</option>`;
         if (preserveStaffName) {
           const opt = document.createElement('option');
           opt.value = preserveStaffName;
@@ -1513,7 +1466,7 @@
         return;
       }
 
-      select.innerHTML = '<option value="">担当者を選択してください</option>';
+      select.innerHTML = '<option value="">担当者を選択（空白可）</option>';
       filteredStaff.forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.name;
@@ -1602,6 +1555,22 @@
       document.getElementById('live-pay-total-incl').textContent = formatYen(fin.payTotalIncl);
     }
 
+    function syncDatePlaceholderState(inputId) {
+      const input = document.getElementById(inputId);
+      const placeholder = document.getElementById(inputId + '-placeholder');
+      if (!input) return;
+      const hasValue = Boolean(String(input.value || '').trim());
+      if (hasValue) {
+        input.classList.remove('text-transparent');
+        input.classList.add('text-slate-800');
+        if (placeholder) placeholder.classList.add('hidden');
+      } else {
+        input.classList.add('text-transparent');
+        input.classList.remove('text-slate-800');
+        if (placeholder) placeholder.classList.remove('hidden');
+      }
+    }
+
     function resetRecordForm() {
       document.getElementById('edit-record-uid').value = '';
       document.getElementById('form-mode-badge').textContent = '新規登録';
@@ -1616,7 +1585,8 @@
       document.getElementById('input-area').value = '';
       populateFormStaffByArea('');
       document.getElementById('input-type').value = '';
-      document.getElementById('input-date').value = getTodayISO();
+      document.getElementById('input-date').value = '';
+      syncDatePlaceholderState('input-date');
       document.getElementById('input-expRemote').value = '0';
       document.getElementById('input-expHighway').value = '0';
       document.getElementById('input-expExpense').value = '0';
@@ -1628,23 +1598,34 @@
     function handleRecordSubmit(e) {
       e.preventDefault();
       const editUid = document.getElementById('edit-record-uid').value;
+      const pcjNo = document.getElementById('input-pcjNo').value.trim();
+      const lockerName = document.getElementById('input-lockerName').value.trim();
+      const address = document.getElementById('input-address').value.trim();
       const type = document.getElementById('input-type').value;
       const area = document.getElementById('input-area').value;
       const staff = document.getElementById('input-staff').value;
 
+      if (!pcjNo) {
+        showToast('PCJNo.を入力してください', 'error');
+        return;
+      }
+      if (!lockerName) {
+        showToast('ロッカー名を入力してください', 'error');
+        return;
+      }
+      if (!address) {
+        showToast('住所を入力してください', 'error');
+        return;
+      }
       if (!area) {
         showToast('エリアを選択してください', 'error');
         return;
       }
-      if (!staff) {
-        showToast('担当者を選択してください', 'error');
-        return;
-      }
 
       const rawData = {
-        pcjNo: document.getElementById('input-pcjNo').value.trim(),
-        lockerName: document.getElementById('input-lockerName').value.trim(),
-        address: document.getElementById('input-address').value.trim(),
+        pcjNo,
+        lockerName,
+        address,
         area,
         staff,
         type,
@@ -1700,7 +1681,8 @@
       document.getElementById('modal-input-area').value = normalizedArea;
       populateModalStaffByArea(normalizedArea, rec.staff);
       document.getElementById('modal-input-type').value = rec.type;
-      document.getElementById('modal-input-date').value = rec.date;
+      document.getElementById('modal-input-date').value = rec.date || '';
+      syncDatePlaceholderState('modal-input-date');
       document.getElementById('modal-input-billingExcl').value = rec.billingExcl;
       document.getElementById('modal-input-fee').value = rec.fee;
       document.getElementById('modal-input-expRemote').value = rec.expRemote;
@@ -1732,7 +1714,7 @@
       if (!select) return;
       const area = normalizeAreaName(selectedArea);
       const filteredStaff = area ? staffList.filter(s => normalizeAreaName(s.area) === area) : staffList;
-      select.innerHTML = '<option value="">担当者を選択してください</option>';
+      select.innerHTML = '<option value="">担当者を選択（空白可）</option>';
       filteredStaff.forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.name;
@@ -1802,11 +1784,28 @@
       const idx = records.findIndex(r => r._uid === uid);
       if (idx === -1) return;
 
+      const pcjNo = document.getElementById('modal-input-pcjNo').value.trim();
+      const lockerName = document.getElementById('modal-input-lockerName').value.trim();
+      const address = document.getElementById('modal-input-address').value.trim();
+
+      if (!pcjNo) {
+        showToast('PCJNo.を入力してください', 'error');
+        return;
+      }
+      if (!lockerName) {
+        showToast('ロッカー名を入力してください', 'error');
+        return;
+      }
+      if (!address) {
+        showToast('住所を入力してください', 'error');
+        return;
+      }
+
       const updated = normalizeRecordObject({
         ...records[idx],
-        pcjNo: document.getElementById('modal-input-pcjNo').value.trim(),
-        lockerName: document.getElementById('modal-input-lockerName').value.trim(),
-        address: document.getElementById('modal-input-address').value.trim(),
+        pcjNo,
+        lockerName,
+        address,
         area: document.getElementById('modal-input-area').value,
         staff: document.getElementById('modal-input-staff').value,
         type: document.getElementById('modal-input-type').value,
@@ -2069,7 +2068,7 @@
             </td>
             <td class="px-3 py-2.5 whitespace-nowrap">
               <span class="inline-block px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-700 rounded-md">${escapeHtml(r.area || '未設定')}</span>
-              <div class="font-bold text-slate-800 mt-0.5">${escapeHtml(r.staff)}</div>
+              <div class="font-bold text-slate-800 mt-0.5">${escapeHtml(r.staff || '-')}</div>
             </td>
             <td class="px-3 py-2.5">
               <div class="font-semibold text-slate-800">${escapeHtml(r.lockerName)}</div>
@@ -2115,7 +2114,7 @@
       }
       const lines = list.map(r => {
         const fin = calculateRecordFinancials(r);
-        return `${r.date} | ${r.area} | ${r.staff} | ${r.pcjNo} ${r.lockerName} [${r.type}] 請求:${formatYen(fin.billingExcl)} / 支払総額(税込):${formatYen(fin.payTotalIncl)}`;
+        return `${r.date} | ${r.area} | ${r.staff || '未設定'} | ${r.pcjNo} ${r.lockerName} [${r.type}] 請求:${formatYen(fin.billingExcl)} / 支払総額(税込):${formatYen(fin.payTotalIncl)}`;
       });
       const ta = document.createElement('textarea');
       ta.value = lines.join('\n');
@@ -2520,13 +2519,13 @@
         const fin = calculateRecordFinancials(r);
         return `
           <tr onclick="selectStatementLineForEdit('${r._uid}')" class="hover:bg-amber-50/60 cursor-pointer transition" title="クリックで左サイドバーから編集">
-            <td class="px-2.5 py-2 whitespace-nowrap">${escapeHtml(r.date)}</td>
-            <td class="px-2.5 py-2 font-mono text-[11px] whitespace-nowrap">${escapeHtml(r.pcjNo)}</td>
-            <td class="px-2.5 py-2">${escapeHtml(r.lockerName)}</td>
-            <td class="px-2.5 py-2 text-center whitespace-nowrap">${escapeHtml(r.type)}</td>
-            <td class="px-2.5 py-2 text-right whitespace-nowrap">${formatYen(fin.fee)}</td>
-            <td class="px-2.5 py-2 text-right whitespace-nowrap">${formatYen(fin.expTotal)}</td>
-            <td class="px-2.5 py-2 text-right font-bold whitespace-nowrap">${formatYen(fin.payTotalIncl)}</td>
+            <td class="border border-slate-300 px-2.5 py-2 whitespace-nowrap">${escapeHtml(r.date)}</td>
+            <td class="border border-slate-300 px-2.5 py-2 font-mono text-[11px] whitespace-nowrap">${escapeHtml(r.pcjNo)}</td>
+            <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(r.lockerName)}</td>
+            <td class="border border-slate-300 px-2.5 py-2 text-center whitespace-nowrap">${escapeHtml(r.type)}</td>
+            <td class="border border-slate-300 px-2.5 py-2 text-right whitespace-nowrap">${formatYen(fin.fee)}</td>
+            <td class="border border-slate-300 px-2.5 py-2 text-right whitespace-nowrap">${formatYen(fin.expTotal)}</td>
+            <td class="border border-slate-300 px-2.5 py-2 text-right font-bold whitespace-nowrap">${formatYen(fin.payTotalIncl)}</td>
           </tr>
         `;
       }).join('');
@@ -3525,10 +3524,14 @@ function doPost(e) {
         loadLocalData();
         loadStatementConfig();
 
-        const today = getTodayISO();
         const currentMonth = getCurrentMonthISO();
-        document.getElementById('input-date').value = today;
-        document.getElementById('stmt-month').value = currentMonth;
+        const inputDateEl = document.getElementById('input-date');
+        if (inputDateEl) {
+          inputDateEl.value = '';
+          syncDatePlaceholderState('input-date');
+        }
+        const stmtMonthEl = document.getElementById('stmt-month');
+        if (stmtMonthEl) stmtMonthEl.value = currentMonth;
 
         handleTypeChange();
         refreshStaffSelectors();
@@ -3566,6 +3569,7 @@ function doPost(e) {
     window.handleFormAreaChange = handleFormAreaChange;
     window.handleTypeChange = handleTypeChange;
     window.updateFormLiveSummary = updateFormLiveSummary;
+    window.syncDatePlaceholderState = syncDatePlaceholderState;
     window.startEditRecord = startEditRecord;
     window.closeEditRecordModal = closeEditRecordModal;
     window.handleModalAreaChange = handleModalAreaChange;
