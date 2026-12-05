@@ -73,10 +73,26 @@
       }
     };
 
-    if (!window.__pudoHeaderBound) {
-      window.__pudoHeaderBound = true;
+    if (!window.__pudoGlobalClickBound) {
+      window.__pudoGlobalClickBound = true;
       document.addEventListener('click', function(e) {
-        var tabBtn = e.target && e.target.closest ? e.target.closest('[data-tab-target]') : null;
+        var targetEl = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement);
+        if (!targetEl || !targetEl.closest) return;
+
+        var recActionBtn = targetEl.closest('[data-record-action]');
+        if (recActionBtn) {
+          e.preventDefault();
+          var recAct = recActionBtn.getAttribute('data-record-action');
+          var uid = recActionBtn.getAttribute('data-uid');
+          if (recAct === 'edit' && uid && typeof window.startEditRecord === 'function') {
+            window.startEditRecord(uid);
+          } else if (recAct === 'delete' && uid && typeof window.deleteRecord === 'function') {
+            window.deleteRecord(uid, recActionBtn);
+          }
+          return;
+        }
+
+        var tabBtn = targetEl.closest('[data-tab-target]');
         if (tabBtn) {
           e.preventDefault();
           var target = tabBtn.getAttribute('data-tab-target');
@@ -85,7 +101,8 @@
           }
           return;
         }
-        var actionBtn = e.target && e.target.closest ? e.target.closest('[data-header-action]') : null;
+
+        var actionBtn = targetEl.closest('[data-header-action]');
         if (actionBtn) {
           e.preventDefault();
           var act = actionBtn.getAttribute('data-header-action');
@@ -218,7 +235,7 @@
                 <option value="東北・北海道">東北・北海道</option>
                 <option value="北関東">北関東</option>
                 <option value="中部">中部</option>
-                <option value="近畿">近畿</option>
+                <option value="関西">関西</option>
                 <option value="中国・四国">中国・四国</option>
                 <option value="九州">九州</option>
               </select>
@@ -226,7 +243,7 @@
 
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">担当者 <span class="text-rose-500">*</span></label>
-              <select id="input-staff" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+              <select id="input-staff" required onchange="handleTypeChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400">
                 <option value="">先にエリアを選択してください</option>
               </select>
             </div>
@@ -399,7 +416,7 @@
               <option value="東北・北海道">東北・北海道</option>
               <option value="北関東">北関東</option>
               <option value="中部">中部</option>
-              <option value="近畿">近畿</option>
+              <option value="関西">関西</option>
               <option value="中国・四国">中国・四国</option>
               <option value="九州">九州</option>
             </select>
@@ -695,7 +712,7 @@
               <option value="東北・北海道">東北・北海道</option>
               <option value="北関東">北関東</option>
               <option value="中部">中部</option>
-              <option value="近畿">近畿</option>
+              <option value="関西">関西</option>
               <option value="中国・四国">中国・四国</option>
               <option value="九州">九州</option>
             </select>
@@ -863,7 +880,7 @@
               <option value="東北・北海道">東北・北海道</option>
               <option value="北関東">北関東</option>
               <option value="中部">中部</option>
-              <option value="近畿">近畿</option>
+              <option value="関西">関西</option>
               <option value="中国・四国">中国・四国</option>
               <option value="九州">九州</option>
             </select>
@@ -1002,14 +1019,14 @@
               <option value="東北・北海道">東北・北海道</option>
               <option value="北関東">北関東</option>
               <option value="中部">中部</option>
-              <option value="近畿">近畿</option>
+              <option value="関西">関西</option>
               <option value="中国・四国">中国・四国</option>
               <option value="九州">九州</option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">担当者 <span class="text-rose-500">*</span></label>
-            <select id="modal-input-staff" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
+            <select id="modal-input-staff" required onchange="handleModalTypeChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
               <option value="">担当者を選択</option>
             </select>
           </div>
@@ -1095,6 +1112,43 @@
   <!-- トースト通知 -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
+  <!-- ========================================================= -->
+  <!-- MODAL 4: 実績削除確認モーダル（1クッション）              -->
+  <!-- ========================================================= -->
+  <div id="delete-confirm-modal" onclick="if (event.target === this) closeDeleteConfirmModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-rose-100 bg-rose-50/70 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-sm font-bold">!</span>
+          <h3 class="text-base font-bold text-slate-900">実績データの削除確認</h3>
+        </div>
+        <button type="button" onclick="closeDeleteConfirmModal()" class="w-8 h-8 rounded-full hover:bg-rose-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          以下の実績データを削除しますか？<br />
+          <span class="text-rose-600 font-semibold">※削除すると元に戻せません（スプレッドシート連携時は自動反映されます）。</span>
+        </p>
+
+        <div id="delete-confirm-target-info" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1.5 text-slate-700">
+          <!-- 対象データ詳細 -->
+        </div>
+
+        <input type="hidden" id="delete-confirm-uid" value="" />
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeDeleteConfirmModal()" class="px-4 py-2 text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
+            キャンセル
+          </button>
+          <button type="button" onclick="confirmDeleteRecord()" class="px-5 py-2 text-xs sm:text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white rounded-xl shadow-sm transition">
+            削除を実行する
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. 定数・マスター定義・状態変数
@@ -1110,7 +1164,7 @@
       STMT_CONFIG: 'pudo_stmt_config_v1'
     };
 
-    const AREAS = ['東北・北海道', '北関東', '中部', '近畿', '中国・四国', '九州'];
+    const AREAS = ['東北・北海道', '北関東', '中部', '関西', '中国・四国', '九州'];
 
     const DEFAULT_BILLING_BY_TYPE = {
       '緊急': 7000,
@@ -1124,11 +1178,36 @@
       '定期点検': 2000
     };
 
+    const SPECIAL_STAFF_FEE_BY_TYPE = {
+      '沖悠司': {
+        '緊急': 6000,
+        '通常': 4000
+      }
+    };
+
+    function isSpecialStaffRate(staff, type) {
+      const normalizedStaff = String(staff ?? '').replace(/[\s　]+/g, '').trim();
+      const specialMap = SPECIAL_STAFF_FEE_BY_TYPE[normalizedStaff];
+      return Boolean(specialMap && Object.prototype.hasOwnProperty.call(specialMap, type));
+    }
+
+    function getDefaultFeeForStaffAndType(staff, type) {
+      const normalizedStaff = String(staff ?? '').replace(/[\s　]+/g, '').trim();
+      const specialMap = SPECIAL_STAFF_FEE_BY_TYPE[normalizedStaff];
+      if (specialMap && Object.prototype.hasOwnProperty.call(specialMap, type)) {
+        return specialMap[type];
+      }
+      if (Object.prototype.hasOwnProperty.call(DEFAULT_FEE_BY_TYPE, type)) {
+        return DEFAULT_FEE_BY_TYPE[type];
+      }
+      return null;
+    }
+
     const PREFECTURE_TO_AREA = [
       { prefs: ['北海道', '青森', '岩手', '宮城', '秋田', '山形', '福島'], area: '東北・北海道' },
       { prefs: ['茨城', '栃木', '群馬', '埼玉', '千葉', '東京', '神奈川'], area: '北関東' },
       { prefs: ['新潟', '富山', '石川', '福井', '山梨', '長野', '岐阜', '静岡', '愛知'], area: '中部' },
-      { prefs: ['三重', '滋賀', '京都', '大阪', '兵庫', '奈良', '和歌山'], area: '近畿' },
+      { prefs: ['三重', '滋賀', '京都', '大阪', '兵庫', '奈良', '和歌山'], area: '関西' },
       { prefs: ['鳥取', '島根', '岡山', '広島', '山口', '徳島', '香川', '愛媛', '高知'], area: '中国・四国' },
       { prefs: ['福岡', '佐賀', '長崎', '熊本', '大分', '宮崎', '鹿児島', '沖縄'], area: '九州' }
     ];
@@ -1195,7 +1274,7 @@
       if (s.includes('北海道') || s.includes('東北')) return '東北・北海道';
       if (s.includes('関東') || s.includes('東京') || s.includes('神奈川') || s.includes('埼玉') || s.includes('千葉') || s.includes('茨城') || s.includes('栃木') || s.includes('群馬')) return '北関東';
       if (s.includes('中部') || s.includes('東海') || s.includes('北陸') || s.includes('甲信越') || s.includes('愛知') || s.includes('静岡') || s.includes('長野') || s.includes('新潟')) return '中部';
-      if (s.includes('近畿') || s.includes('関西') || s.includes('大阪') || s.includes('京都') || s.includes('兵庫')) return '近畿';
+      if (s.includes('近畿') || s.includes('関西') || s.includes('大阪') || s.includes('京都') || s.includes('兵庫')) return '関西';
       if (s.includes('中国') || s.includes('四国') || s.includes('広島') || s.includes('岡山') || s.includes('香川') || s.includes('愛媛')) return '中国・四国';
       if (s.includes('九州') || s.includes('沖縄') || s.includes('福岡') || s.includes('熊本') || s.includes('鹿児島')) return '九州';
       return s;
@@ -1255,6 +1334,7 @@
     function normalizeRecordObject(raw, idx = 0) {
       const r = raw || {};
       const type = normalizeTypeLabel(r.type ?? r['種別'] ?? r['作業種別'] ?? 'その他');
+      const staffName = String(r.staff ?? r['担当者'] ?? '').trim();
       const rawBilling = r.billingExcl ?? r['請求金額(税抜)'] ?? r['請求金額（税抜）'] ?? r['請求金額'];
       const rawFee = r.fee ?? r['支払金額(税抜)'] ?? r['支払金額（税抜）'] ?? r['支払報酬(税抜)'] ?? r['金額(税抜)'];
 
@@ -1262,9 +1342,12 @@
         ? DEFAULT_BILLING_BY_TYPE[type]
         : parseAmount(rawBilling);
 
-      const fee = Object.prototype.hasOwnProperty.call(DEFAULT_FEE_BY_TYPE, type) && (rawFee === undefined || rawFee === '')
-        ? DEFAULT_FEE_BY_TYPE[type]
-        : parseAmount(rawFee);
+      const defaultFeeForRecord = getDefaultFeeForStaffAndType(staffName, type);
+      const parsedRawFee = parseAmount(rawFee);
+      const isOldStandardFee = Object.prototype.hasOwnProperty.call(DEFAULT_FEE_BY_TYPE, type) && parsedRawFee === DEFAULT_FEE_BY_TYPE[type];
+      const fee = defaultFeeForRecord !== null && (rawFee === undefined || rawFee === '' || (isSpecialStaffRate(staffName, type) && (parsedRawFee === 0 || isOldStandardFee)))
+        ? defaultFeeForRecord
+        : parsedRawFee;
 
       const address = String(r.address ?? r['住所'] ?? '').trim();
       let area = normalizeAreaName(r.area ?? r['エリア'] ?? '');
@@ -1283,7 +1366,7 @@
         lockerName: String(r.lockerName ?? r['ロッカー名'] ?? r['現場名'] ?? '').trim(),
         address,
         area,
-        staff: String(r.staff ?? r['担当者'] ?? '').trim(),
+        staff: staffName,
         type,
         date: normalizeDateForInput(r.date ?? r['実施日'] ?? r['日付'] ?? ''),
         billingExcl,
@@ -1452,6 +1535,7 @@
       const area = document.getElementById('input-area').value;
       const currentStaff = document.getElementById('input-staff').value;
       populateFormStaffByArea(area, currentStaff);
+      handleTypeChange();
     }
 
     function handleAddressAutoArea() {
@@ -1468,6 +1552,7 @@
 
     function handleTypeChange() {
       const type = document.getElementById('input-type').value;
+      const staff = document.getElementById('input-staff')?.value || '';
       const billingInput = document.getElementById('input-billingExcl');
       const feeInput = document.getElementById('input-fee');
       const billingBadge = document.getElementById('billing-lock-badge');
@@ -1485,8 +1570,9 @@
         if (billingBadge) billingBadge.textContent = type ? '手動' : '-';
       }
 
-      if (Object.prototype.hasOwnProperty.call(DEFAULT_FEE_BY_TYPE, type)) {
-        feeInput.value = DEFAULT_FEE_BY_TYPE[type];
+      const defaultFee = getDefaultFeeForStaffAndType(staff, type);
+      if (defaultFee !== null) {
+        feeInput.value = defaultFee;
         feeInput.readOnly = true;
         feeInput.classList.add('bg-amber-50/70', 'cursor-not-allowed');
         if (feeBadge) feeBadge.textContent = '自動';
@@ -1622,7 +1708,7 @@
       document.getElementById('modal-input-expExpense').value = rec.expExpense;
       document.getElementById('modal-input-expOther').value = rec.expOther;
       document.getElementById('modal-input-remarks').value = rec.remarks || '';
-      updateModalLiveSummary();
+      handleModalTypeChange();
 
       const modal = document.getElementById('edit-record-modal');
       if (modal) {
@@ -1667,6 +1753,7 @@
       const area = document.getElementById('modal-input-area').value;
       const currentStaff = document.getElementById('modal-input-staff').value;
       populateModalStaffByArea(area, currentStaff);
+      handleModalTypeChange();
     }
 
     function handleModalAddressAutoArea() {
@@ -1683,11 +1770,13 @@
 
     function handleModalTypeChange() {
       const type = document.getElementById('modal-input-type').value;
+      const staff = document.getElementById('modal-input-staff')?.value || '';
       if (Object.prototype.hasOwnProperty.call(DEFAULT_BILLING_BY_TYPE, type)) {
         document.getElementById('modal-input-billingExcl').value = DEFAULT_BILLING_BY_TYPE[type];
       }
-      if (Object.prototype.hasOwnProperty.call(DEFAULT_FEE_BY_TYPE, type)) {
-        document.getElementById('modal-input-fee').value = DEFAULT_FEE_BY_TYPE[type];
+      const defaultFee = getDefaultFeeForStaffAndType(staff, type);
+      if (defaultFee !== null) {
+        document.getElementById('modal-input-fee').value = defaultFee;
       }
       updateModalLiveSummary();
     }
@@ -1731,6 +1820,7 @@
         remarks: document.getElementById('modal-input-remarks').value.trim(),
         updatedAt: formatNowTimestamp()
       }, idx);
+
       updated._uid = uid;
       updated.id = records[idx].id;
       records[idx] = updated;
@@ -1748,23 +1838,47 @@
       }
     }
 
-    function deleteRecord(uid, btnEl) {
-      if (btnEl && btnEl.dataset.armed !== 'true') {
-        btnEl.dataset.armed = 'true';
-        btnEl.textContent = '削除確定';
-        btnEl.className = 'px-2.5 py-1 text-[11px] font-bold bg-rose-600 text-white rounded-lg shadow-sm transition';
-        setTimeout(() => {
-          if (btnEl && btnEl.isConnected) {
-            btnEl.dataset.armed = '';
-            btnEl.textContent = '削除';
-            btnEl.className = 'px-2.5 py-1 text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg transition';
-          }
-        }, 3500);
-        return;
+    function deleteRecord(uid) {
+      const rec = records.find(r => r._uid === uid);
+      if (!rec) return;
+
+      const fin = calculateRecordFinancials(rec);
+      const infoEl = document.getElementById('delete-confirm-target-info');
+      const uidEl = document.getElementById('delete-confirm-uid');
+      const modal = document.getElementById('delete-confirm-modal');
+
+      if (uidEl) uidEl.value = uid;
+      if (infoEl) {
+        infoEl.innerHTML = `
+          <div class="flex justify-between gap-2"><span class="text-slate-400">実施日 / PCJNo.</span><span class="font-bold text-slate-800">${escapeHtml(rec.date || '-')} / ${escapeHtml(rec.pcjNo || '-')}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400">エリア / 担当者</span><span class="font-semibold text-slate-800">${escapeHtml(rec.area || '-')} / ${escapeHtml(rec.staff || '-')}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400">ロッカー名</span><span class="font-semibold text-slate-800 text-right">${escapeHtml(rec.lockerName || '-')}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400">種別 / 支払総額(税込)</span><span class="font-semibold text-slate-800">${escapeHtml(rec.type || '-')} / ${formatYen(fin.payTotalIncl)}</span></div>
+        `;
       }
 
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeDeleteConfirmModal() {
+      const modal = document.getElementById('delete-confirm-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      const uidEl = document.getElementById('delete-confirm-uid');
+      if (uidEl) uidEl.value = '';
+    }
+
+    function confirmDeleteRecord() {
+      const uid = document.getElementById('delete-confirm-uid')?.value || '';
       const idx = records.findIndex(r => r._uid === uid);
+      closeDeleteConfirmModal();
       if (idx === -1) return;
+
       if (document.getElementById('edit-record-uid')?.value === uid) {
         resetRecordForm();
       }
@@ -1984,8 +2098,8 @@
             </td>
             <td class="px-3 py-2.5 text-center whitespace-nowrap sticky right-0 z-10 bg-white group-hover:bg-slate-50 border-l border-slate-100 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.04)]">
               <div class="inline-flex items-center gap-1.5">
-                <button type="button" data-record-action="edit" data-uid="${safeUid}" class="px-2.5 py-1 text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-lg transition">編集</button>
-                <button type="button" data-record-action="delete" data-uid="${safeUid}" class="px-2.5 py-1 text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg transition">削除</button>
+                <button type="button" data-record-action="edit" data-uid="${safeUid}" class="px-2.5 py-1 text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-lg transition cursor-pointer">編集</button>
+                <button type="button" data-record-action="delete" data-uid="${safeUid}" class="px-2.5 py-1 text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg transition cursor-pointer">削除</button>
               </div>
             </td>
           </tr>
@@ -3068,6 +3182,17 @@ const STAFF_HEADERS = ['エリア', '担当者名', '振込先口座'];
 
 const BILLING_DEFAULT_MAP = { '緊急': 7000, '通常': 5000, '定期点検': 4000 };
 const FEE_DEFAULT_MAP = { '緊急': 5000, '通常': 3182, '定期点検': 2000 };
+const SPECIAL_STAFF_FEE_MAP = {
+  '沖悠司': { '緊急': 6000, '通常': 4000 }
+};
+
+function getGasDefaultFee(staffName, typeVal) {
+  const normStaff = String(staffName || '').replace(/[\\s　]+/g, '').trim();
+  if (SPECIAL_STAFF_FEE_MAP[normStaff] && SPECIAL_STAFF_FEE_MAP[normStaff][typeVal] !== undefined) {
+    return SPECIAL_STAFF_FEE_MAP[normStaff][typeVal];
+  }
+  return FEE_DEFAULT_MAP[typeVal];
+}
 
 function normalizeHeaderKey(str) {
   return String(str || '')
@@ -3145,9 +3270,9 @@ function onEdit(e) {
       const idx = headers.indexOf(normalizeHeaderKey(names[i]));
       if (idx !== -1) return idx + 1;
     }
-    return -1;
+    return 0;
   };
-
+  const colStaff = idxOfAny(['担当者', '作業者']);
   const colType = idxOfAny(['種別', '作業種別']);
   const colBilling = idxOfAny(['請求金額(税抜)', '請求金額']);
   const colFee = idxOfAny(['支払金額(税抜)', '支払報酬(税抜)', '金額(税抜)']);
@@ -3160,12 +3285,14 @@ function onEdit(e) {
 
   if (colType > 0) {
     const typeVal = String(sheet.getRange(row, colType).getValue() || '').trim();
-    if (e.range.getColumn() === colType) {
-      if (colBilling > 0 && BILLING_DEFAULT_MAP[typeVal] !== undefined) {
+    const staffVal = colStaff > 0 ? String(sheet.getRange(row, colStaff).getValue() || '').trim() : '';
+    if (e.range.getColumn() === colType || (colStaff > 0 && e.range.getColumn() === colStaff)) {
+      if (e.range.getColumn() === colType && colBilling > 0 && BILLING_DEFAULT_MAP[typeVal] !== undefined) {
         sheet.getRange(row, colBilling).setValue(BILLING_DEFAULT_MAP[typeVal]).setNumberFormat('¥#,##0');
       }
-      if (colFee > 0 && FEE_DEFAULT_MAP[typeVal] !== undefined) {
-        sheet.getRange(row, colFee).setValue(FEE_DEFAULT_MAP[typeVal]).setNumberFormat('¥#,##0');
+      const targetFee = getGasDefaultFee(staffVal, typeVal);
+      if (colFee > 0 && targetFee !== undefined) {
+        sheet.getRange(row, colFee).setValue(targetFee).setNumberFormat('¥#,##0');
       }
     }
   }
@@ -3224,9 +3351,11 @@ function doGet(e) {
         const hasAny = row.some(cell => String(cell || '').trim() !== '');
         if (!hasAny) return;
         const typeVal = String(row[iType] || '').trim();
+        const staffVal = String(row[iStaff] || '').trim();
         const billingVal = iBilling >= 0 ? parseNum(row[iBilling]) : (BILLING_DEFAULT_MAP[typeVal] || 0);
-        const feeVal = BILLING_DEFAULT_MAP[typeVal] !== undefined && FEE_DEFAULT_MAP[typeVal] !== undefined
-          ? FEE_DEFAULT_MAP[typeVal]
+        const mappedFee = getGasDefaultFee(staffVal, typeVal);
+        const feeVal = BILLING_DEFAULT_MAP[typeVal] !== undefined && mappedFee !== undefined
+          ? mappedFee
           : parseNum(row[iFee]);
 
         records.push({
@@ -3234,7 +3363,7 @@ function doGet(e) {
           lockerName: String(row[iLocker] || '').trim(),
           address: String(row[iAddr] || '').trim(),
           area: String(row[iArea] || '').trim(),
-          staff: String(row[iStaff] || '').trim(),
+          staff: staffVal,
           type: typeVal,
           date: row[iDate] instanceof Date
             ? Utilities.formatDate(row[iDate], Session.getScriptTimeZone(), 'yyyy-MM-dd')
@@ -3310,8 +3439,10 @@ function doPost(e) {
       if (body.records.length > 0) {
         const rows = body.records.map(r => {
           const typeVal = String(r.type || '').trim();
+          const staffVal = String(r.staff || '').trim();
           const billing = BILLING_DEFAULT_MAP[typeVal] !== undefined ? BILLING_DEFAULT_MAP[typeVal] : parseNum(r.billingExcl);
-          const fee = FEE_DEFAULT_MAP[typeVal] !== undefined ? FEE_DEFAULT_MAP[typeVal] : parseNum(r.fee);
+          const mappedFee = getGasDefaultFee(staffVal, typeVal);
+          const fee = mappedFee !== undefined ? mappedFee : parseNum(r.fee);
           const rem = parseNum(r.expRemote);
           const hwy = parseNum(r.expHighway);
           const exp = parseNum(r.expExpense);
@@ -3443,6 +3574,8 @@ function doPost(e) {
     window.updateModalLiveSummary = updateModalLiveSummary;
     window.handleModalEditSubmit = handleModalEditSubmit;
     window.deleteRecord = deleteRecord;
+    window.closeDeleteConfirmModal = closeDeleteConfirmModal;
+    window.confirmDeleteRecord = confirmDeleteRecord;
     window.applySortOrderNow = applySortOrderNow;
     window.syncFromSpreadsheet = syncFromSpreadsheet;
     window.syncToSpreadsheet = syncToSpreadsheet;
