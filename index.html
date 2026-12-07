@@ -1193,38 +1193,74 @@
     }
 
     function parseAmount(val) {
-      if (typeof val === 'number') return Number.isFinite(val) ? Math.round(val) : 0;
-      const cleaned = String(val ?? '').replace(/[¥￥,\s　円]/g, '').trim();
-      const num = Number(cleaned);
-      return Number.isFinite(num) ? Math.round(num) : 0;
+      if (typeof val === 'number') {
+        return Number.isFinite(val) ? Math.round(val) : 0;
+      }
+      const cleaned = String(val ?? '')
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/[,¥￥円\s　]/g, '');
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? Math.round(n) : 0;
     }
 
     function formatYen(amount) {
-      const n = Math.round(Number(amount) || 0);
-      return '¥' + n.toLocaleString('ja-JP');
+      return `¥${parseAmount(amount).toLocaleString('ja-JP')}`;
     }
 
     function getTodayISO() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return formatDateInJST(new Date());
     }
 
     function getCurrentMonthISO() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      return getTodayISO().slice(0, 7);
     }
 
     function formatNowTimestamp() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      const now = new Date();
+      const d = formatDateInJST(now);
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      return `${d} ${hh}:${mm}`;
+    }
+
+    function formatDateInJST(dateObj) {
+      if (!(dateObj instanceof Date) || isNaN(dateObj.getTime())) return '';
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Tokyo',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).formatToParts(dateObj);
+        const y = parts.find(p => p.type === 'year')?.value;
+        const m = parts.find(p => p.type === 'month')?.value;
+        const d = parts.find(p => p.type === 'day')?.value;
+        if (y && m && d) return `${y}-${m}-${d}`;
+      } catch (e) {}
+      return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
     }
 
     function normalizeDateForInput(rawDate) {
       if (!rawDate) return '';
       if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
-        return `${rawDate.getFullYear()}-${String(rawDate.getMonth() + 1).padStart(2, '0')}-${String(rawDate.getDate()).padStart(2, '0')}`;
+        return formatDateInJST(rawDate);
       }
-      const s = String(rawDate).trim();
+      if (typeof rawDate === 'number' && Number.isFinite(rawDate) && rawDate > 20000 && rawDate < 100000) {
+        const utcMs = Math.round((rawDate - 25569) * 86400 * 1000);
+        return formatDateInJST(new Date(utcMs));
+      }
+      const s = String(rawDate).trim()
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+      if (!s) return '';
+
+      // タイムゾーン付きISO文字列（例: 2026-12-07T15:00:00.000Z）は日本時間(JST)へ変換して1日ズレを防止
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) {
+        const parsedIso = new Date(s);
+        if (!isNaN(parsedIso.getTime())) {
+          return formatDateInJST(parsedIso);
+        }
+      }
+
       const m = s.match(/(\d{4})[\/\-\.年](\d{1,2})[\/\-\.月](\d{1,2})/);
       if (m) {
         return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
@@ -3330,13 +3366,18 @@ function readSheetObjects(sheet) {
   if (lastRow < 2 || lastCol < 1) return [];
   var values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
   var headers = values[0];
+  var tz = Session.getScriptTimeZone() || 'Asia/Tokyo';
   var list = [];
   for (var i = 1; i < values.length; i++) {
     var row = values[i];
     if (row.join('') === '') continue;
     var obj = {};
     for (var j = 0; j < headers.length; j++) {
-      obj[String(headers[j]).trim()] = row[j];
+      var val = row[j];
+      if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+        val = Utilities.formatDate(val, tz, 'yyyy-MM-dd');
+      }
+      obj[String(headers[j]).trim()] = val;
     }
     list.push(obj);
   }
