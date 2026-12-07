@@ -2062,7 +2062,7 @@
         if (da !== db) {
           if (!da) return 1;
           if (!db) return -1;
-          return db.localeCompare(da);
+          return da.localeCompare(db);
         }
         const areaA = AREAS.indexOf(resolveRecordAreaForSort(a));
         const areaB = AREAS.indexOf(resolveRecordAreaForSort(b));
@@ -3069,7 +3069,15 @@
             expExpense: c.expExpense,
             expOther: c.expOther,
             expTotal: c.expTotal,
-            payTotalIncl: c.payTotalIncl
+            payTotalIncl: c.payTotalIncl,
+            '請求金額(税込)': c.billingIncl,
+            '支払報酬(税込)': c.fee,
+            '遠方手当(税込)': c.expRemote,
+            '立替高速代(税込)': c.expHighway,
+            '立替経費(税込)': c.expExpense,
+            'その他支払(税込)': c.expOther,
+            '支払経費合計(税込)': c.expTotal,
+            '支払総額(税込)': c.payTotalIncl
           };
         });
 
@@ -3220,24 +3228,32 @@ function handleRequest(e, body) {
     var recs = Array.isArray(body.records) ? body.records : [];
     recSheet.clearContents();
     recSheet.getRange(1, 1, 1, recHeaders.length).setValues([recHeaders]);
+    recSheet.getRange(1, 1, 1, recHeaders.length).setFontWeight('bold').setBackground('#f1f5f9');
     if (recs.length > 0) {
       var rows = recs.map(function(r) {
+        var billingTaxIncl = Number(r['請求金額(税込)'] || r.billingIncl || r.billingExcl || 0);
+        var feeTaxIncl = Number(r['支払報酬(税込)'] || r.fee || 0);
+        var remoteTaxIncl = Number(r['遠方手当(税込)'] || r.expRemote || 0);
+        var highwayTaxIncl = Number(r['立替高速代(税込)'] || r.expHighway || 0);
+        var expenseTaxIncl = Number(r['立替経費(税込)'] || r.expExpense || 0);
+        var otherTaxIncl = Number(r['その他支払(税込)'] || r.expOther || 0);
+        var expTotalTaxIncl = Number(r['支払経費合計(税込)'] || r.expTotal || (remoteTaxIncl + highwayTaxIncl + expenseTaxIncl + otherTaxIncl));
+        var payTotalTaxIncl = Number(r['支払総額(税込)'] || r.payTotalIncl || (feeTaxIncl + expTotalTaxIncl));
         return [
           r.id || '', r.date || '', r.pcjNo || '', r.lockerName || '', r.address || '',
           r.area || '', r.staff || '', r.type || '',
-          Number(r.billingIncl || r.billingExcl || 0),
-          Number(r.fee || 0),
-          Number(r.expRemote || 0),
-          Number(r.expHighway || 0),
-          Number(r.expExpense || 0),
-          Number(r.expOther || 0),
-          Number(r.expTotal || 0),
-          Number(r.payTotalIncl || 0),
+          billingTaxIncl,
+          feeTaxIncl,
+          remoteTaxIncl,
+          highwayTaxIncl,
+          expenseTaxIncl,
+          otherTaxIncl,
+          expTotalTaxIncl,
+          payTotalTaxIncl,
           r.remarks || '', r.updatedAt || ''
         ];
       });
       recSheet.getRange(2, 1, rows.length, recHeaders.length).setValues(rows);
-      recSheet.getRange(2, 9, rows.length, 8).setNumberFormat('¥#,##0');
 
       // 種別が「緊急」のセルを赤く強調表示
       var typeRange = recSheet.getRange(2, 8, rows.length, 1);
@@ -3260,11 +3276,21 @@ function handleRequest(e, body) {
       typeRange.setFontWeights(typeFontWeights);
     }
 
-    // シート上で直接「緊急」と入力・変更した場合も自動で赤くなる条件付き書式を設定
+    // 金額列（I列〜P列：すべて税込）に通貨書式を設定
     var maxRows = Math.max(recSheet.getMaxRows(), 2);
+    recSheet.getRange(2, 9, maxRows - 1, 8).setNumberFormat('¥#,##0');
+
+    // シート上で直接「緊急」と入力・変更した場合も自動で赤くなる条件付き書式を設定
     var condRange = recSheet.getRange(2, 8, maxRows - 1, 1);
     var urgentRule = SpreadsheetApp.newConditionalFormatRule()
       .whenTextEqualTo('緊急')
+      .setBackground('#fee2e2')
+      .setFontColor('#dc2626')
+      .setBold(true)
+      .setRanges([condRange])
+      .build();
+    recSheet.setConditionalFormatRules([urgentRule]);
+
     var staffs = Array.isArray(body.staff) ? body.staff.slice() : [];
     var areaOrder = ['東北・北海道', '北関東', '中部', '関西', '中国・四国', '九州'];
     staffs.sort(function(a, b) {
