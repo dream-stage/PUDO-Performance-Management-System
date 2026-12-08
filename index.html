@@ -495,7 +495,7 @@
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">対象年月</label>
-                <input type="month" id="stmt-month" onchange="renderStatement()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+                <input type="month" id="stmt-month" onchange="handleStatementMonthChange()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">担当者</label>
@@ -511,30 +511,53 @@
                 <input type="text" id="stmt-edit-title" oninput="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">発行日</label>
-                <input type="date" id="stmt-edit-issueDate" onchange="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2">
-              <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">敬称</label>
                 <input type="text" id="stmt-edit-honorific" oninput="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
               </div>
-              <div class="col-span-2">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">発行元名</label>
-                <input type="text" id="stmt-edit-issuerName" placeholder="例: 株式会社〇〇" oninput="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">発行日</label>
+                <input type="date" id="stmt-edit-issueDate" onchange="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">お支払日</label>
+                <input type="date" id="stmt-edit-payDate" onchange="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
               </div>
             </div>
 
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">発行元住所・連絡先</label>
-              <textarea id="stmt-edit-issuerInfo" rows="2" placeholder="〒000-0000 住所 / TEL / 登録番号" oninput="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
+            <div class="pt-2 border-t border-slate-100 space-y-2.5">
+              <div class="text-xs font-bold text-slate-700">🏢 発行元情報（自動保存）</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">会社名</label>
+                  <input type="text" id="stmt-edit-issuerName" placeholder="例: 株式会社 ドリームステージ" oninput="saveStatementConfig(); renderStatement();" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">発行担当者</label>
+                  <input type="text" id="stmt-edit-issuerStaff" placeholder="例: 山本" oninput="saveStatementConfig(); renderStatement();" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">住所</label>
+                <input type="text" id="stmt-edit-issuerAddress" placeholder="〒000-0000 住所" oninput="saveStatementConfig(); renderStatement();" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">TEL＆FAX</label>
+                  <input type="text" id="stmt-edit-issuerTel" placeholder="000-000-0000" oninput="saveStatementConfig(); renderStatement();" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">登録番号</label>
+                  <input type="text" id="stmt-edit-issuerRegNo" placeholder="T0000000000000" oninput="saveStatementConfig(); renderStatement();" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
+                </div>
+              </div>
             </div>
 
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="text-xs font-semibold text-slate-700">振込先口座</label>
+                <label class="text-xs font-semibold text-slate-700">お振込先口座</label>
                 <button type="button" onclick="saveStatementBankToStaff()" class="text-[11px] font-semibold text-sky-600 hover:underline">
                   マスタへ保存
                 </button>
@@ -543,8 +566,8 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">備考・注記</label>
-              <textarea id="stmt-edit-notes" rows="2" oninput="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">下部注記（1行ずつ表示）</label>
+              <textarea id="stmt-edit-notes" rows="3" oninput="saveStatementConfig(); renderStatement();" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl leading-relaxed"></textarea>
             </div>
 
             <!-- 明細行の個別クイック編集 -->
@@ -605,70 +628,98 @@
           </div>
         </div>
 
-        <!-- 右側：A4支払明細書プレビュー -->
+        <!-- 右側：A4支払明細書プレビュー（標準帳票レイアウト） -->
         <div class="lg:col-span-8">
-          <div id="printable-statement-area" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-10 space-y-6">
-            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-slate-800 pb-4">
-              <div>
-                <h2 id="stmt-preview-title" class="text-2xl font-bold tracking-widest text-slate-900">支払明細書</h2>
-                <p id="stmt-preview-period" class="text-xs font-semibold text-slate-600 mt-1">対象期間：----年--月分</p>
+          <div id="printable-statement-area" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-9 text-slate-900 space-y-5">
+
+            <!-- 1段目：タイトル（左上）＆ 発行日（右上） -->
+            <div class="flex items-baseline justify-between">
+              <h2 id="stmt-preview-title" class="text-2xl sm:text-[26px] font-bold tracking-[0.2em] text-slate-900">支払明細書</h2>
+              <div id="stmt-preview-issueDate" class="text-xs font-medium text-slate-700">発行日　----/--/--</div>
+            </div>
+
+            <!-- 2段目：対象年月・宛名・挨拶・お支払日（左）＆ 発行元会社情報（右） -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start pt-1">
+              <!-- 左ブロック -->
+              <div class="sm:col-span-7 space-y-3">
+                <div id="stmt-preview-period" class="text-sm font-bold text-slate-800">----年--月分</div>
+
+                <div class="border-b-2 border-slate-800 pb-1.5 pt-1 text-center">
+                  <span id="stmt-preview-recipient" class="text-lg sm:text-xl font-bold tracking-wider text-slate-900">担当者未選択</span>
+                </div>
+
+                <div class="text-xs text-slate-700 leading-relaxed pt-0.5">
+                  毎度ありがとうございます。<br />
+                  下記の通りお支払い申し上げます。
+                </div>
+
+                <div class="pt-1 space-y-1">
+                  <div class="inline-flex items-center border border-slate-800 text-xs">
+                    <span class="bg-slate-100 font-bold px-3 py-1 border-r border-slate-800">お支払日</span>
+                    <span id="stmt-preview-payDate" class="px-4 py-1 font-semibold">----年--月--日</span>
+                  </div>
+                  <div class="text-[11px] text-slate-600">
+                    お振込先：<span id="stmt-preview-bank" class="font-semibold text-slate-800">（振込先未設定）</span>
+                  </div>
+                </div>
               </div>
-              <div class="text-right text-xs space-y-1">
-                <div id="stmt-preview-issueDate" class="text-slate-600">発行日：----/--/--</div>
-                <div id="stmt-preview-issuerName" class="font-bold text-sm text-slate-900"></div>
-                <div id="stmt-preview-issuerInfo" class="text-slate-500 whitespace-pre-line"></div>
+
+              <!-- 右ブロック（発行元情報） -->
+              <div class="sm:col-span-5 text-[11px] leading-relaxed text-slate-800 sm:pl-3 space-y-0.5">
+                <div class="flex">
+                  <span class="w-16 shrink-0 text-slate-500">会社名</span>
+                  <span id="stmt-preview-issuerName" class="font-bold text-xs text-slate-900">株式会社 ドリームステージ</span>
+                </div>
+                <div class="flex">
+                  <span class="w-16 shrink-0 text-slate-500">住所</span>
+                  <span id="stmt-preview-issuerAddress">〒891-0102 鹿児島県鹿児島市星ヶ峯6丁目45-2</span>
+                </div>
+                <div class="flex">
+                  <span class="w-16 shrink-0 text-slate-500">TEL＆FAX</span>
+                  <span id="stmt-preview-issuerTel">099-264-4354</span>
+                </div>
+                <div class="flex">
+                  <span class="w-16 shrink-0 text-slate-500">担当者</span>
+                  <span id="stmt-preview-issuerStaff">山本</span>
+                </div>
+                <div class="flex">
+                  <span class="w-16 shrink-0 text-slate-500">登録番号</span>
+                  <span id="stmt-preview-issuerRegNo">T9340001011292</span>
+                </div>
               </div>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <div id="stmt-preview-recipient" class="text-lg font-bold text-slate-900 border-b border-slate-400 pb-1 inline-block min-w-[200px]">
-                  担当者未選択
-                </div>
-                <div class="text-xs text-slate-500 mt-2">お振込先：<span id="stmt-preview-bank" class="font-semibold text-slate-700">（振込先未設定）</span></div>
-              </div>
-
-              <div class="bg-slate-50 border border-slate-300 rounded-xl p-3.5 min-w-[240px] space-y-1.5 text-xs">
-                <div class="flex justify-between">
-                  <span class="text-slate-600">支払報酬(税込)</span>
-                  <span id="stmt-sum-fee-incl" class="font-semibold">¥0</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-slate-600">支払経費(税込)</span>
-                  <span id="stmt-sum-exp-total" class="font-semibold">¥0</span>
-                </div>
-                <div class="flex justify-between pt-1.5 border-t border-slate-300 text-sm font-bold text-slate-900">
-                  <span>お支払合計(税込)</span>
-                  <span id="stmt-sum-grand-total">¥0</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs border-collapse border border-slate-300">
-                <thead class="bg-slate-100 text-slate-700">
-                  <tr>
-                    <th class="border border-slate-300 px-2.5 py-2 text-left">実施日</th>
-                    <th class="border border-slate-300 px-2.5 py-2 text-left">PCJNo.</th>
-                    <th class="border border-slate-300 px-2.5 py-2 text-left">ロッカー名</th>
-                    <th class="border border-slate-300 px-2.5 py-2 text-center">種別</th>
-                    <th class="border border-slate-300 px-2.5 py-2 text-right">報酬(税込)</th>
-                    <th class="border border-slate-300 px-2.5 py-2 text-right">経費合計(税込)</th>
-                    <th class="border border-slate-300 px-2.5 py-2 text-right">支払総額(税込)</th>
+            <!-- 3段目：明細テーブル（No.1〜20固定枠＋合計行） -->
+            <div class="overflow-x-auto pt-1">
+              <table class="w-full text-[11px] border-collapse border border-slate-800">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-800 font-bold text-center">
+                    <th class="border border-slate-800 py-1.5 px-1 w-8">No.</th>
+                    <th class="border border-slate-800 py-1.5 px-1.5 w-20">PCJNo.</th>
+                    <th class="border border-slate-800 py-1.5 px-2">ロッカー名</th>
+                    <th class="border border-slate-800 py-1.5 px-1.5 w-20">実施日</th>
+                    <th class="border border-slate-800 py-1.5 px-1 w-14">種別</th>
+                    <th class="border border-slate-800 py-1.5 px-1.5 w-20">金額(税込)</th>
+                    <th class="border border-slate-800 py-1.5 px-1.5 w-20">遠方手当(税込)</th>
+                    <th class="border border-slate-800 py-1.5 px-1.5 w-24">立替高速料金(税込)</th>
+                    <th class="border border-slate-800 py-1.5 px-1.5 w-20">立替経費(税込)</th>
+                    <th class="border border-slate-800 py-1.5 px-1.5 w-20">その他支払(税込)</th>
+                    <th class="border border-slate-800 py-1.5 px-1.5 w-22">合計(税込)</th>
                   </tr>
                 </thead>
-                <tbody id="stmt-table-body" class="divide-y divide-slate-200">
-                  <tr>
-                    <td colspan="7" class="px-4 py-8 text-center text-slate-400">対象年月と担当者を選択してください</td>
-                  </tr>
+                <tbody id="stmt-table-body">
+                  <!-- JSでNo.1〜20枠＋小計行を描画 -->
                 </tbody>
               </table>
             </div>
 
-            <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 text-xs text-slate-600">
-              <div class="font-bold text-slate-700 mb-1">備考</div>
-              <div id="stmt-preview-notes" class="whitespace-pre-line">上記の通りお支払いいたします。</div>
+            <!-- 5段目：下部注記 -->
+            <div id="stmt-preview-notes" class="text-[11px] text-slate-700 leading-relaxed space-y-0.5 pt-1">
+              <div>※立替高速料金は事前に了解が取れている場合のみお支払いたします。</div>
+              <div>※当社では業務委託契約の為、源泉徴収を行っておりません。個人にて確定申告にて納税をお願い申し上げます。</div>
+              <div>※当社はインボイス登録業者です。</div>
             </div>
+
           </div>
         </div>
       </div>
@@ -2533,18 +2584,61 @@
     // =========================================================================
     // 8. 支払明細書作成（TAB 2）
     // =========================================================================
+    const DEFAULT_STATEMENT_NOTES = [
+      '※立替高速料金は事前に了解が取れている場合のみお支払いたします。',
+      '※当社では業務委託契約の為、源泉徴収を行っておりません。個人にて確定申告にて納税をお願い申し上げます。',
+      '※当社はインボイス登録業者です。'
+    ].join('\n');
+
+    function getDefaultPayDateISO(baseMonthISO = '') {
+      let year;
+      let monthIndex;
+      if (baseMonthISO && /^\d{4}-\d{2}$/.test(baseMonthISO)) {
+        const parts = baseMonthISO.split('-');
+        year = Number(parts[0]);
+        monthIndex = Number(parts[1]) - 1;
+      } else {
+        const now = new Date();
+        year = now.getFullYear();
+        monthIndex = now.getMonth();
+      }
+      const twoMonthsLater = new Date(year, monthIndex + 2, 5);
+      return formatDateInJST(twoMonthsLater);
+    }
+
+    function handleStatementMonthChange() {
+      const monthVal = (document.getElementById('stmt-month')?.value || '').trim();
+      const payDateEl = document.getElementById('stmt-edit-payDate');
+      if (payDateEl && monthVal) {
+        payDateEl.value = getDefaultPayDateISO(monthVal);
+        saveStatementConfig();
+      }
+      renderStatement();
+    }
+
     function loadStatementConfig() {
+      const currentMonth = getCurrentMonthISO();
       let cfg = {
         title: '支払明細書',
         issueDate: getTodayISO(),
+        payDate: getDefaultPayDateISO(currentMonth),
         honorific: '様',
-        issuerName: '',
-        issuerInfo: '',
-        notes: '上記の通りお支払いいたします。'
+        issuerName: '株式会社 ドリームステージ',
+        issuerAddress: '〒891-0102 鹿児島県鹿児島市星ヶ峯6丁目45-2',
+        issuerTel: '099-264-4354',
+        issuerStaff: '山本',
+        issuerRegNo: 'T9340001011292',
+        notes: DEFAULT_STATEMENT_NOTES
       };
       try {
         const raw = safeGetStorage(STORAGE_KEYS.STMT_CONFIG);
-        if (raw) cfg = { ...cfg, ...JSON.parse(raw) };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          cfg = { ...cfg, ...parsed };
+          if (!cfg.notes || cfg.notes === '上記の通りお支払いいたします。') {
+            cfg.notes = DEFAULT_STATEMENT_NOTES;
+          }
+        }
       } catch (e) {}
 
       const setVal = (id, v) => {
@@ -2553,9 +2647,13 @@
       };
       setVal('stmt-edit-title', cfg.title);
       setVal('stmt-edit-issueDate', cfg.issueDate || getTodayISO());
+      setVal('stmt-edit-payDate', getDefaultPayDateISO(currentMonth));
       setVal('stmt-edit-honorific', cfg.honorific);
       setVal('stmt-edit-issuerName', cfg.issuerName);
-      setVal('stmt-edit-issuerInfo', cfg.issuerInfo);
+      setVal('stmt-edit-issuerAddress', cfg.issuerAddress);
+      setVal('stmt-edit-issuerTel', cfg.issuerTel);
+      setVal('stmt-edit-issuerStaff', cfg.issuerStaff);
+      setVal('stmt-edit-issuerRegNo', cfg.issuerRegNo);
       setVal('stmt-edit-notes', cfg.notes);
     }
 
@@ -2563,9 +2661,13 @@
       const cfg = {
         title: document.getElementById('stmt-edit-title')?.value || '支払明細書',
         issueDate: document.getElementById('stmt-edit-issueDate')?.value || getTodayISO(),
+        payDate: document.getElementById('stmt-edit-payDate')?.value || '',
         honorific: document.getElementById('stmt-edit-honorific')?.value || '様',
         issuerName: document.getElementById('stmt-edit-issuerName')?.value || '',
-        issuerInfo: document.getElementById('stmt-edit-issuerInfo')?.value || '',
+        issuerAddress: document.getElementById('stmt-edit-issuerAddress')?.value || '',
+        issuerTel: document.getElementById('stmt-edit-issuerTel')?.value || '',
+        issuerStaff: document.getElementById('stmt-edit-issuerStaff')?.value || '',
+        issuerRegNo: document.getElementById('stmt-edit-issuerRegNo')?.value || '',
         notes: document.getElementById('stmt-edit-notes')?.value || ''
       };
       safeSetStorage(STORAGE_KEYS.STMT_CONFIG, JSON.stringify(cfg));
@@ -2614,14 +2716,32 @@
       }).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     }
 
+    function formatJapaneseDateLabel(isoDate) {
+      if (!isoDate) return '----年--月--日';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[0]}年${Number(parts[1])}月${Number(parts[2])}日`;
+    }
+
+    function formatSlashDateLabel(isoDate) {
+      if (!isoDate) return '----/--/--';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[0]}/${Number(parts[1])}/${Number(parts[2])}`;
+    }
+
     function renderStatement() {
       const month = (document.getElementById('stmt-month')?.value || '').trim();
       const staff = (document.getElementById('stmt-staff')?.value || '').trim();
       const title = document.getElementById('stmt-edit-title')?.value || '支払明細書';
       const issueDate = document.getElementById('stmt-edit-issueDate')?.value || '';
+      const payDate = document.getElementById('stmt-edit-payDate')?.value || '';
       const honorific = document.getElementById('stmt-edit-honorific')?.value || '様';
       const issuerName = document.getElementById('stmt-edit-issuerName')?.value || '';
-      const issuerInfo = document.getElementById('stmt-edit-issuerInfo')?.value || '';
+      const issuerAddress = document.getElementById('stmt-edit-issuerAddress')?.value || '';
+      const issuerTel = document.getElementById('stmt-edit-issuerTel')?.value || '';
+      const issuerStaff = document.getElementById('stmt-edit-issuerStaff')?.value || '';
+      const issuerRegNo = document.getElementById('stmt-edit-issuerRegNo')?.value || '';
       const bank = document.getElementById('stmt-edit-bank')?.value || '';
       const notes = document.getElementById('stmt-edit-notes')?.value || '';
 
@@ -2633,24 +2753,48 @@
       setTxt('stmt-preview-title', title);
       if (month) {
         const [y, m] = month.split('-');
-        setTxt('stmt-preview-period', `対象期間：${y}年${Number(m)}月分`);
+        setTxt('stmt-preview-period', `${y}年${Number(m)}月分`);
       } else {
-        setTxt('stmt-preview-period', '対象期間：全期間');
+        setTxt('stmt-preview-period', '全期間分');
       }
-      setTxt('stmt-preview-issueDate', issueDate ? `発行日：${issueDate.replace(/-/g, '/')}` : '発行日：----/--/--');
+      setTxt('stmt-preview-issueDate', `発行日　${formatSlashDateLabel(issueDate)}`);
+      setTxt('stmt-preview-payDate', formatJapaneseDateLabel(payDate));
       setTxt('stmt-preview-issuerName', issuerName);
-      setTxt('stmt-preview-issuerInfo', issuerInfo);
-      setTxt('stmt-preview-recipient', staff ? `${staff} ${honorific}` : '担当者未選択');
+      setTxt('stmt-preview-issuerAddress', issuerAddress);
+      setTxt('stmt-preview-issuerTel', issuerTel);
+      setTxt('stmt-preview-issuerStaff', issuerStaff);
+      setTxt('stmt-preview-issuerRegNo', issuerRegNo);
+      setTxt('stmt-preview-recipient', staff ? `${staff}　${honorific}` : '担当者未選択');
       setTxt('stmt-preview-bank', bank || '（振込先未設定）');
-      setTxt('stmt-preview-notes', notes);
+
+      const notesEl = document.getElementById('stmt-preview-notes');
+      if (notesEl) {
+        const noteLines = String(notes).split(/\r?\n/).filter(l => l.trim() !== '');
+        notesEl.innerHTML = noteLines.map(line => `<div>${escapeHtml(line)}</div>`).join('');
+      }
 
       const list = getStatementTargetRecords();
       const tbody = document.getElementById('stmt-table-body');
       const lineSelect = document.getElementById('stmt-edit-line-select');
 
       let sumFee = 0;
+      let sumRemote = 0;
+      let sumHighway = 0;
+      let sumExpense = 0;
+      let sumOther = 0;
       let sumExpTotal = 0;
-      let sumGrand = 0;
+
+      list.forEach(r => {
+        const c = calculateRecordFinancials(r);
+        sumFee += c.fee;
+        sumRemote += c.expRemote;
+        sumHighway += c.expHighway;
+        sumExpense += c.expExpense;
+        sumOther += c.expOther;
+        sumExpTotal += c.expTotal;
+      });
+
+      const subTotal = sumFee + sumExpTotal;
 
       if (lineSelect) {
         const prevLineUid = lineSelect.value;
@@ -2666,40 +2810,64 @@
 
       if (!tbody) return;
 
-      if (!staff) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">対象年月と担当者を選択してください</td></tr>`;
-      } else if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">該当する実績データがありません</td></tr>`;
-      } else {
-        tbody.innerHTML = list.map(r => {
-          const c = calculateRecordFinancials(r);
-          sumFee += c.fee;
-          sumExpTotal += c.expTotal;
-          sumGrand += c.payTotalIncl;
-          return `
-            <tr>
-              <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(r.date || '未定')}</td>
-              <td class="border border-slate-300 px-2.5 py-2 font-mono">${escapeHtml(r.pcjNo || '-')}</td>
-              <td class="border border-slate-300 px-2.5 py-2">${escapeHtml(r.lockerName || '-')}</td>
-              <td class="border border-slate-300 px-2.5 py-2 text-center">${escapeHtml(r.type || '-')}</td>
-              <td class="border border-slate-300 px-2.5 py-2 text-right">${formatYen(c.fee)}</td>
-              <td class="border border-slate-300 px-2.5 py-2 text-right">${formatYen(c.expTotal)}</td>
-              <td class="border border-slate-300 px-2.5 py-2 text-right font-bold">${formatYen(c.payTotalIncl)}</td>
+      const totalRows = Math.max(20, list.length);
+      const rowsHtml = [];
+
+      for (let i = 0; i < totalRows; i++) {
+        const rec = list[i];
+        if (rec) {
+          const c = calculateRecordFinancials(rec);
+          rowsHtml.push(`
+            <tr class="h-6">
+              <td class="border border-slate-800 px-1 py-1 text-center text-slate-600">${i + 1}</td>
+              <td class="border border-slate-800 px-1.5 py-1 text-center font-mono whitespace-nowrap">${escapeHtml(rec.pcjNo || '')}</td>
+              <td class="border border-slate-800 px-2 py-1">${escapeHtml(rec.lockerName || '')}</td>
+              <td class="border border-slate-800 px-1.5 py-1 text-center whitespace-nowrap">${escapeHtml(rec.date ? rec.date.replace(/-/g, '/') : '未定')}</td>
+              <td class="border border-slate-800 px-1 py-1 text-center whitespace-nowrap">${escapeHtml(rec.type || '')}</td>
+              <td class="border border-slate-800 px-1.5 py-1 text-right font-medium whitespace-nowrap">${formatYen(c.fee)}</td>
+              <td class="border border-slate-800 px-1.5 py-1 text-right font-medium whitespace-nowrap">${formatYen(c.expRemote)}</td>
+              <td class="border border-slate-800 px-1.5 py-1 text-right font-medium whitespace-nowrap">${formatYen(c.expHighway)}</td>
+              <td class="border border-slate-800 px-1.5 py-1 text-right font-medium whitespace-nowrap">${formatYen(c.expExpense)}</td>
+              <td class="border border-slate-800 px-1.5 py-1 text-right font-medium whitespace-nowrap">${formatYen(c.expOther)}</td>
+              <td class="border border-slate-800 px-1.5 py-1 text-right font-bold whitespace-nowrap">${formatYen(c.payTotalIncl)}</td>
             </tr>
-          `;
-        }).join('') + `
-          <tr class="bg-slate-50 font-bold">
-            <td colspan="4" class="border border-slate-300 px-2.5 py-2 text-right">合計（${list.length}件）</td>
-            <td class="border border-slate-300 px-2.5 py-2 text-right">${formatYen(sumFee)}</td>
-            <td class="border border-slate-300 px-2.5 py-2 text-right">${formatYen(sumExpTotal)}</td>
-            <td class="border border-slate-300 px-2.5 py-2 text-right">${formatYen(sumGrand)}</td>
-          </tr>
-        `;
+          `);
+        } else {
+          rowsHtml.push(`
+            <tr class="h-6">
+              <td class="border border-slate-800 px-1 py-1 text-center text-slate-400">${i + 1}</td>
+              <td class="border border-slate-800 px-1.5 py-1"></td>
+              <td class="border border-slate-800 px-2 py-1"></td>
+              <td class="border border-slate-800 px-1.5 py-1"></td>
+              <td class="border border-slate-800 px-1 py-1"></td>
+              <td class="border border-slate-800 px-1.5 py-1"></td>
+              <td class="border border-slate-800 px-1.5 py-1"></td>
+              <td class="border border-slate-800 px-1.5 py-1"></td>
+              <td class="border border-slate-800 px-1.5 py-1"></td>
+              <td class="border border-slate-800 px-1.5 py-1"></td>
+              <td class="border border-slate-800 px-1.5 py-1"></td>
+            </tr>
+          `);
+        }
       }
 
-      setTxt('stmt-sum-fee-incl', formatYen(sumFee));
-      setTxt('stmt-sum-exp-total', formatYen(sumExpTotal));
-      setTxt('stmt-sum-grand-total', formatYen(sumGrand));
+      rowsHtml.push(`
+        <tr class="bg-slate-100 font-bold text-slate-900">
+          <td colspan="5" class="border border-slate-800 px-3 py-1.5 text-center tracking-widest">小　　計</td>
+          <td class="border border-slate-800 px-1.5 py-1.5 text-right whitespace-nowrap">${formatYen(sumFee)}</td>
+          <td class="border border-slate-800 px-1.5 py-1.5 text-right whitespace-nowrap">${formatYen(sumRemote)}</td>
+          <td class="border border-slate-800 px-1.5 py-1.5 text-right whitespace-nowrap">${formatYen(sumHighway)}</td>
+          <td class="border border-slate-800 px-1.5 py-1.5 text-right whitespace-nowrap">${formatYen(sumExpense)}</td>
+          <td class="border border-slate-800 px-1.5 py-1.5 text-right whitespace-nowrap">${formatYen(sumOther)}</td>
+          <td class="border border-slate-800 px-1.5 py-1.5 text-right whitespace-nowrap">${formatYen(subTotal)}</td>
+        </tr>
+        <tr class="bg-slate-200/80 font-bold text-slate-900">
+          <td colspan="5" class="border border-slate-800 px-3 py-2 text-center tracking-widest">お支払合計金額（税込）</td>
+          <td colspan="6" class="border border-slate-800 px-3 py-2 text-right text-sm whitespace-nowrap">${formatYen(subTotal)}</td>
+        </tr>
+      `);
+
+      tbody.innerHTML = rowsHtml.join('');
     }
 
     function loadStatementLineEditor() {
@@ -3044,7 +3212,16 @@
         const sheetRecords = Array.isArray(data?.records) ? data.records : (Array.isArray(data) ? data : []);
         const sheetStaff = Array.isArray(data?.staff) ? data.staff : [];
 
-        records = sortRecordsList(sheetRecords.map((r, i) => normalizeRecordObject(r, i)));
+        let hadLegacyTaxExcl = false;
+        records = sortRecordsList(sheetRecords.map((r, i) => {
+          const normalized = normalizeRecordObject(r, i);
+          const rawBilling = parseAmount(r.billingExcl ?? r['請求金額(税込)'] ?? r['請求金額（税込）'] ?? r['請求金額(税抜)'] ?? r['請求金額'] ?? 0);
+          const rawFee = parseAmount(r.fee ?? r['支払金額(税込)'] ?? r['支払金額（税込）'] ?? r['支払報酬(税込)'] ?? r['支払金額(税抜)'] ?? r['支払報酬(税抜)'] ?? r['金額(税込)'] ?? 0);
+          if ((rawBilling > 0 && rawBilling !== normalized.billingExcl) || (rawFee > 0 && rawFee !== normalized.fee)) {
+            hadLegacyTaxExcl = true;
+          }
+          return normalized;
+        }));
         saveRecords();
 
         if (sheetStaff.length > 0) {
@@ -3055,6 +3232,10 @@
           if (recoveredCount > 0 && getAutoSyncEnabled()) {
             setTimeout(() => syncToSpreadsheet(true, true), 300);
           }
+        }
+
+        if (hadLegacyTaxExcl && getAutoSyncEnabled()) {
+          setTimeout(() => syncToSpreadsheet(true, false), 400);
         }
 
         refreshStaffSelectors();
@@ -3314,6 +3495,7 @@ function handleRequest(e, body) {
 
     // 金額列（I列〜P列：すべて税込）に通貨書式を設定
     var maxRows = Math.max(recSheet.getMaxRows(), 2);
+    recSheet.getRange(1, 9, 1, 8).setBackground('#e0f2fe');
     recSheet.getRange(2, 9, maxRows - 1, 8).setNumberFormat('¥#,##0');
 
     // シート上で直接「緊急」と入力・変更した場合も自動で赤くなる条件付き書式を設定
