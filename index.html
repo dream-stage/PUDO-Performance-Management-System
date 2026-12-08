@@ -87,7 +87,7 @@
           if (recAct === 'edit' && uid && typeof window.startEditRecord === 'function') {
             window.startEditRecord(uid);
           } else if (recAct === 'delete' && uid && typeof window.deleteRecord === 'function') {
-            window.deleteRecord(uid, recActionBtn);
+            window.deleteRecord(uid);
           }
           return;
         }
@@ -196,20 +196,16 @@
     <!-- ========================================================= -->
     <section id="view-records" class="space-y-6">
 
-      <!-- 新規実績登録・編集フォーム -->
+      <!-- 新規実績登録フォーム -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
           <div class="flex items-center gap-2">
-            <span id="form-mode-badge" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-100 text-amber-800">新規登録</span>
-            <h2 id="form-title" class="text-base sm:text-lg font-bold text-slate-800">新規実績の登録</h2>
+            <span class="px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-100 text-amber-800">新規登録</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-800">新規実績の登録</h2>
           </div>
-          <button type="button" id="btn-cancel-edit" onclick="resetRecordForm()" class="hidden px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
-            ✕ 編集をキャンセルして新規登録へ戻る
-          </button>
         </div>
 
         <form id="record-form" onsubmit="handleRecordSubmit(event)" autocomplete="off" class="space-y-5">
-          <input type="hidden" id="edit-record-uid" value="" />
 
           <!-- 基本情報（1行目） -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -245,10 +241,11 @@
           <!-- 基本情報（2行目） -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">担当者</label>
-              <select id="input-staff" onchange="handleTypeChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400">
-                <option value="">担当者を選択（空白可）</option>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">担当者 <span class="text-rose-500">*</span></label>
+              <select id="input-staff" required onchange="handleFormStaffChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <option value="">エリアを先に選択</option>
               </select>
+              <input type="text" id="input-staff-custom" placeholder="担当者名を入力" oninput="handleTypeChange()" class="hidden mt-1.5 w-full px-3 py-1.5 text-xs border border-amber-300 bg-amber-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
             </div>
 
             <div>
@@ -264,9 +261,9 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">実施日</label>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">実施日 <span class="text-rose-500">*</span></label>
               <div class="relative group">
-                <input type="date" id="input-date" onchange="syncDatePlaceholderState('input-date')" oninput="syncDatePlaceholderState('input-date')" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400 text-transparent focus:text-slate-800" />
+                <input type="date" id="input-date" required onchange="syncDatePlaceholderState('input-date')" oninput="syncDatePlaceholderState('input-date')" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400 text-transparent focus:text-slate-800" />
                 <span id="input-date-placeholder" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-400 group-focus-within:hidden">実施日を選択</span>
               </div>
             </div>
@@ -377,6 +374,17 @@
       <div id="sync-feedback-banner" class="hidden rounded-xl border px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border-slate-200 text-slate-700">
         <div id="sync-feedback-text"></div>
         <button type="button" onclick="document.getElementById('sync-feedback-banner').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold self-end sm:self-center">✕</button>
+      </div>
+
+      <!-- 立替高速代・その他支払の二重計上検出＆ワンクリック修復バナー -->
+      <div id="duplicate-expense-banner" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+        <div id="duplicate-expense-text" class="font-semibold"></div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="fixDuplicateHighwayInOtherExpense()" class="px-3.5 py-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl shadow-sm transition">
+            🔧 重複分を0円に修正してシートへ書込
+          </button>
+          <button type="button" onclick="document.getElementById('duplicate-expense-banner').classList.add('hidden')" class="text-amber-600 hover:text-amber-800 font-bold px-1">✕</button>
+        </div>
       </div>
 
       <!-- 実績一覧テーブルカード -->
@@ -983,8 +991,9 @@
             </button>
           </div>
           <p class="text-slate-500 leading-relaxed">
-            スプレッドシートの「拡張機能」＞「Apps Script」に貼り付けて保存し、「デプロイ」＞「新しいデプロイ（ウェブアプリ／アクセスできるユーザー：全員）」で発行されたURLを上に設定してください。
+            スプレッドシートの「拡張機能」＞「Apps Script」に貼り付けて保存し、右上の「デプロイ」＞「デプロイを管理」＞ 鉛筆マーク ＞ バージョンを<strong>「新バージョン」</strong>にして「デプロイ」を実行してください。
           </p>
+          <textarea id="gas-template-preview" readonly rows="6" class="w-full p-2.5 text-[11px] font-mono bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none"></textarea>
         </div>
       </div>
     </div>
@@ -1035,10 +1044,11 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">担当者</label>
-            <select id="modal-input-staff" onchange="handleModalTypeChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
-              <option value="">担当者を選択（空白可）</option>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">担当者 <span class="text-rose-500">*</span></label>
+            <select id="modal-input-staff" required onchange="handleModalStaffChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
+              <option value="">エリアを先に選択</option>
             </select>
+            <input type="text" id="modal-input-staff-custom" placeholder="担当者名を入力" oninput="handleModalTypeChange()" class="hidden mt-1.5 w-full px-3 py-1.5 text-xs border border-sky-300 bg-sky-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">種別 <span class="text-rose-500">*</span></label>
@@ -1052,9 +1062,9 @@
             <input type="text" id="modal-input-type-custom" placeholder="種別名を入力（未入力時は「直接入力」）" class="hidden mt-1.5 w-full px-3 py-1.5 text-xs border border-sky-300 bg-sky-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">実施日</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">実施日 <span class="text-rose-500">*</span></label>
             <div class="relative group">
-              <input type="date" id="modal-input-date" onchange="syncDatePlaceholderState('modal-input-date')" oninput="syncDatePlaceholderState('modal-input-date')" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400 text-transparent focus:text-slate-800" />
+              <input type="date" id="modal-input-date" required onchange="syncDatePlaceholderState('modal-input-date')" oninput="syncDatePlaceholderState('modal-input-date')" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400 text-transparent focus:text-slate-800" />
               <span id="modal-input-date-placeholder" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-400 group-focus-within:hidden">実施日を選択</span>
             </div>
           </div>
@@ -1276,6 +1286,7 @@
 
     function formatDateInJST(dateObj) {
       if (!(dateObj instanceof Date) || isNaN(dateObj.getTime())) return '';
+      if (dateObj.getFullYear() < 2000) return '';
       try {
         const parts = new Intl.DateTimeFormat('en-CA', {
           timeZone: 'Asia/Tokyo',
@@ -1286,23 +1297,27 @@
         const y = parts.find(p => p.type === 'year')?.value;
         const m = parts.find(p => p.type === 'month')?.value;
         const d = parts.find(p => p.type === 'day')?.value;
-        if (y && m && d) return `${y}-${m}-${d}`;
+        if (y && m && d) {
+          if (Number(y) < 2000) return '';
+          return `${y}-${m}-${d}`;
+        }
       } catch (e) {}
+      if (dateObj.getFullYear() < 2000) return '';
       return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
     }
 
     function normalizeDateForInput(rawDate) {
-      if (!rawDate) return '';
+      if (rawDate === null || rawDate === undefined || rawDate === '') return '';
       if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
         return formatDateInJST(rawDate);
       }
-      if (typeof rawDate === 'number' && Number.isFinite(rawDate) && rawDate > 20000 && rawDate < 100000) {
+      if (typeof rawDate === 'number' && Number.isFinite(rawDate) && rawDate > 36526 && rawDate < 100000) {
         const utcMs = Math.round((rawDate - 25569) * 86400 * 1000);
         return formatDateInJST(new Date(utcMs));
       }
       const s = String(rawDate).trim()
         .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
-      if (!s) return '';
+      if (!s || /^(未定|実施日未定|空白|なし|無し|-+|ー+|—+|null|undefined)$/i.test(s)) return '';
 
       // タイムゾーン付きISO文字列（例: 2026-12-07T15:00:00.000Z）は日本時間(JST)へ変換して1日ズレを防止
       if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) {
@@ -1314,9 +1329,13 @@
 
       const m = s.match(/(\d{4})[\/\-\.年](\d{1,2})[\/\-\.月](\d{1,2})/);
       if (m) {
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        const y = Number(m[1]);
+        const mo = Number(m[2]);
+        const d = Number(m[3]);
+        if (y < 2000 || mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+        return `${m[1]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       }
-      return s.slice(0, 10);
+      return '';
     }
 
     function normalizeAreaName(rawArea) {
@@ -1372,8 +1391,6 @@
         expExpense,
         expOther,
         expTotal,
-        payExpenseExcl: expTotal,
-        payTotalExcl: payTotalIncl,
         payTotalIncl
       };
     }
@@ -1383,7 +1400,6 @@
       const type = normalizeTypeLabel(r.type ?? r['種別'] ?? r['作業種別'] ?? '');
       const staffName = String(r.staff ?? r['担当者'] ?? '').trim();
 
-      const hasInclBilling = r.billingExcl !== undefined || r['請求金額(税込)'] !== undefined || r['請求金額（税込）'] !== undefined || r['請求金額'] !== undefined;
       const rawBilling = r.billingExcl ?? r['請求金額(税込)'] ?? r['請求金額（税込）'] ?? r['請求金額(税抜)'] ?? r['請求金額（税抜）'] ?? r['請求金額'];
       const parsedRawBilling = parseAmount(rawBilling);
       const oldBillingExclByType = { '緊急': 7000, '通常': 5000, '定期点検': 4000 };
@@ -1391,13 +1407,10 @@
       let billingExcl = 0;
       if (Object.prototype.hasOwnProperty.call(DEFAULT_BILLING_BY_TYPE, type) && (rawBilling === undefined || rawBilling === '' || parsedRawBilling === oldBillingExclByType[type])) {
         billingExcl = DEFAULT_BILLING_BY_TYPE[type];
-      } else if (!hasInclBilling && parsedRawBilling > 0) {
-        billingExcl = Math.round(parsedRawBilling * 1.1);
       } else {
         billingExcl = parsedRawBilling;
       }
 
-      const hasInclFee = r.fee !== undefined || r['支払金額(税込)'] !== undefined || r['支払金額（税込）'] !== undefined || r['支払報酬(税込)'] !== undefined || r['金額(税込)'] !== undefined;
       const rawFee = r.fee ?? r['支払金額(税込)'] ?? r['支払金額（税込）'] ?? r['支払報酬(税込)'] ?? r['支払金額(税抜)'] ?? r['支払金額（税抜）'] ?? r['支払報酬(税抜)'] ?? r['金額(税込)'] ?? r['金額(税抜)'];
       const defaultFeeForRecord = getDefaultFeeForStaffAndType(staffName, type);
       const parsedRawFee = parseAmount(rawFee);
@@ -1410,25 +1423,28 @@
       let fee = 0;
       if (defaultFeeForRecord !== null && (rawFee === undefined || rawFee === '' || isOldStandardFee || (isSpecialStaffRate(staffName, type) && parsedRawFee === 0))) {
         fee = defaultFeeForRecord;
-      } else if (!hasInclFee && parsedRawFee > 0) {
-        fee = Math.round(parsedRawFee * 1.1);
       } else {
         fee = parsedRawFee;
       }
 
-      const hasInclOther = r.expOther !== undefined || r['その他支払(税込)'] !== undefined || r['その他支払（税込）'] !== undefined || r['その他支払'] !== undefined;
-      const rawExpOther = parseAmount(r.expOther ?? r['その他支払(税込)'] ?? r['その他支払（税込）'] ?? r['その他支払(税抜)'] ?? r['その他支払（税抜）'] ?? r['その他支払'] ?? 0);
-      const expOther = (!hasInclOther && rawExpOther > 0) ? Math.round(rawExpOther * 1.1) : rawExpOther;
-
+      const expRemote = parseAmount(r.expRemote ?? r['遠方手当(税込)'] ?? r['遠方手当（税込）'] ?? r['遠方手当(税抜)'] ?? r['遠方手当（税抜）'] ?? r['遠方手当'] ?? 0);
+      const expHighway = parseAmount(r.expHighway ?? r['立替高速代(税込)'] ?? r['立替高速代（税込）'] ?? r['立替高速料金(税込)'] ?? r['立替高速料金（税込）'] ?? r['立替高速代(税抜)'] ?? r['立替高速代（税抜）'] ?? r['立替高速代'] ?? r['立替高速料金'] ?? 0);
+      const expExpense = parseAmount(r.expExpense ?? r['立替経費(税込)'] ?? r['立替経費（税込）'] ?? r['立替経費(税抜)'] ?? r['立替経費（税抜）'] ?? r['立替経費'] ?? 0);
+      const expOther = parseAmount(r.expOther ?? r['その他支払(税込)'] ?? r['その他支払（税込）'] ?? r['その他支払(税抜)'] ?? r['その他支払（税抜）'] ?? r['その他支払'] ?? 0);
       const address = String(r.address ?? r['住所'] ?? '').trim();
-      let area = normalizeAreaName(r.area ?? r['エリア'] ?? '');
-      if (!area && address) {
-        const inferred = getPrefectureInfoFromAddress(address);
-        if (inferred) area = inferred.area;
-      }
-
+      const rawArea = r.area ?? r['エリア'] ?? '';
+      const area = normalizeAreaName(rawArea) || (getPrefectureInfoFromAddress(address)?.area || '');
       const id = String(r.id ?? r['ID'] ?? `rec_${Date.now()}_${idx}`).trim();
       const uid = String(r._uid || id || `uid_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`);
+      const dateKey = Object.keys(r).find(k => k.replace(/[\s　\r\n]+/g, '') === '実施日');
+      let rawDateCandidate = '';
+      if (dateKey !== undefined) {
+        rawDateCandidate = r[dateKey];
+      } else {
+        rawDateCandidate = [r.date, r['作業日'], r['実施予定日'], r['日付']].find(
+          v => v !== undefined && v !== null && String(v).trim() !== ''
+        ) ?? '';
+      }
 
       return {
         _uid: uid,
@@ -1439,12 +1455,12 @@
         area,
         staff: staffName,
         type,
-        date: normalizeDateForInput(r.date ?? r['実施日'] ?? r['日付'] ?? ''),
+        date: normalizeDateForInput(rawDateCandidate),
         billingExcl,
         fee,
-        expRemote: parseAmount(r.expRemote ?? r['遠方手当(税込)'] ?? r['遠方手当（税込）'] ?? r['遠方手当'] ?? 0),
-        expHighway: parseAmount(r.expHighway ?? r['立替高速代(税込)'] ?? r['立替高速代（税込）'] ?? r['立替高速代'] ?? 0),
-        expExpense: parseAmount(r.expExpense ?? r['立替経費(税込)'] ?? r['立替経費（税込）'] ?? r['立替経費'] ?? 0),
+        expRemote,
+        expHighway,
+        expExpense,
         expOther,
         remarks: String(r.remarks ?? r['特記事項'] ?? r['備考'] ?? '').trim(),
         updatedAt: String(r.updatedAt ?? r['更新日時'] ?? '').trim()
@@ -1693,19 +1709,84 @@
       const areaEl = document.getElementById('input-area');
       if (!addrEl || !areaEl) return;
       const info = getPrefectureInfoFromAddress(addrEl.value);
-      if (info && info.area) {
+      if (info && info.area && areaEl.value !== info.area) {
         areaEl.value = info.area;
+        handleFormAreaChange();
+      }
+    }
+
+    function updateFormStaffDropdownByArea() {
+      const areaEl = document.getElementById('input-area');
+      const staffEl = document.getElementById('input-staff');
+      const customStaffEl = document.getElementById('input-staff-custom');
+      if (!staffEl) return;
+
+      const selectedArea = (areaEl?.value || '').trim();
+      const prevVal = staffEl.value;
+
+      if (!selectedArea) {
+        staffEl.innerHTML = '<option value="">エリアを先に選択</option><option value="__DIRECT__">直接入力</option>';
+        if (prevVal === '__DIRECT__') {
+          staffEl.value = '__DIRECT__';
+        } else if (customStaffEl) {
+          customStaffEl.classList.add('hidden');
+          customStaffEl.required = false;
+        }
+        return;
+      }
+
+      const areaStaffs = [...staffList]
+        .filter(s => normalizeAreaName(s.area) === selectedArea)
+        .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+
+      let html = '<option value="">担当者を選択</option>';
+      areaStaffs.forEach(s => {
+        html += `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`;
+      });
+      html += '<option value="__DIRECT__">直接入力</option>';
+      staffEl.innerHTML = html;
+
+      if (prevVal && Array.from(staffEl.options).some(o => o.value === prevVal)) {
+        staffEl.value = prevVal;
+      } else {
+        staffEl.value = '';
+        if (customStaffEl) {
+          customStaffEl.value = '';
+          customStaffEl.classList.add('hidden');
+          customStaffEl.required = false;
+        }
       }
     }
 
     function handleFormAreaChange() {
-      // 将来的なエリア別担当者絞り込み等の拡張用フック
+      updateFormStaffDropdownByArea();
+      handleTypeChange();
+    }
+
+    function handleFormStaffChange() {
+      const staffEl = document.getElementById('input-staff');
+      const customStaffEl = document.getElementById('input-staff-custom');
+      if (!staffEl) return;
+
+      if (staffEl.value === '__DIRECT__') {
+        if (customStaffEl) {
+          customStaffEl.classList.remove('hidden');
+          customStaffEl.required = true;
+          customStaffEl.focus();
+        }
+      } else if (customStaffEl) {
+        customStaffEl.classList.add('hidden');
+        customStaffEl.required = false;
+        customStaffEl.value = '';
+      }
+      handleTypeChange();
     }
 
     function handleTypeChange() {
       const typeEl = document.getElementById('input-type');
       const customEl = document.getElementById('input-type-custom');
       const staffEl = document.getElementById('input-staff');
+      const customStaffEl = document.getElementById('input-staff-custom');
       const billingEl = document.getElementById('input-billingExcl');
       const feeEl = document.getElementById('input-fee');
       const billingBadge = document.getElementById('billing-lock-badge');
@@ -1713,7 +1794,9 @@
       if (!typeEl || !billingEl || !feeEl) return;
 
       const selectedType = typeEl.value;
-      const selectedStaff = staffEl ? staffEl.value : '';
+      const selectedStaff = staffEl
+        ? (staffEl.value === '__DIRECT__' ? (customStaffEl?.value || '').trim() : staffEl.value)
+        : '';
 
       if (selectedType === '直接入力') {
         if (customEl) customEl.classList.remove('hidden');
@@ -1788,23 +1871,25 @@
       const lockerName = (document.getElementById('input-lockerName')?.value || '').trim();
       const address = (document.getElementById('input-address')?.value || '').trim();
       const area = (document.getElementById('input-area')?.value || '').trim();
-      const staff = (document.getElementById('input-staff')?.value || '').trim();
+      const rawStaffSelect = (document.getElementById('input-staff')?.value || '').trim();
+      const customStaff = (document.getElementById('input-staff-custom')?.value || '').trim();
+      const staff = rawStaffSelect === '__DIRECT__' ? customStaff : rawStaffSelect;
       const rawTypeSelect = (document.getElementById('input-type')?.value || '').trim();
       const customType = (document.getElementById('input-type-custom')?.value || '').trim();
       const date = (document.getElementById('input-date')?.value || '').trim();
       const remarks = (document.getElementById('input-remarks')?.value || '').trim();
 
-      if (!pcjNo || !lockerName || !address || !area || !rawTypeSelect) {
-        showToast('必須項目（PCJNo.・ロッカー名・住所・エリア・種別）を入力してください', 'error');
+      if (!pcjNo || !lockerName || !address || !area || !staff || !rawTypeSelect || !date) {
+        showToast('必須項目（PCJNo.・ロッカー名・住所・エリア・担当者・種別・実施日）を入力してください', 'error');
         return;
       }
 
       const finalType = rawTypeSelect === '直接入力' ? (customType || '直接入力') : rawTypeSelect;
-      const editUid = (document.getElementById('edit-record-uid')?.value || '').trim();
+      const uid = `uid_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
       const payload = normalizeRecordObject({
-        _uid: editUid || `uid_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        id: editUid || `rec_${Date.now()}`,
+        _uid: uid,
+        id: `rec_${Date.now()}`,
         pcjNo,
         lockerName,
         address,
@@ -1822,17 +1907,8 @@
         updatedAt: formatNowTimestamp()
       });
 
-      if (editUid) {
-        const idx = records.findIndex(r => r._uid === editUid);
-        if (idx >= 0) {
-          payload.id = records[idx].id || payload.id;
-          records[idx] = payload;
-          showToast('実績を更新しました', 'success');
-        }
-      } else {
-        records.unshift(payload);
-        showToast('新規実績を登録しました', 'success');
-      }
+      records.unshift(payload);
+      showToast('新規実績を登録しました', 'success');
 
       records = sortRecordsList(records);
       saveRecords();
@@ -1846,23 +1922,6 @@
     function resetRecordForm() {
       const form = document.getElementById('record-form');
       if (form) form.reset();
-
-      const editUidEl = document.getElementById('edit-record-uid');
-      if (editUidEl) editUidEl.value = '';
-
-      const modeBadge = document.getElementById('form-mode-badge');
-      if (modeBadge) {
-        modeBadge.textContent = '新規登録';
-        modeBadge.className = 'px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-100 text-amber-800';
-      }
-      const formTitle = document.getElementById('form-title');
-      if (formTitle) formTitle.textContent = '新規実績の登録';
-
-      const submitBtn = document.getElementById('btn-submit-record');
-      if (submitBtn) submitBtn.textContent = '＋ 実績を登録';
-
-      const cancelBtn = document.getElementById('btn-cancel-edit');
-      if (cancelBtn) cancelBtn.classList.add('hidden');
 
       const typeEl = document.getElementById('input-type');
       if (typeEl) {
@@ -1878,6 +1937,14 @@
       const dateEl = document.getElementById('input-date');
       if (dateEl) dateEl.value = '';
       syncDatePlaceholderState('input-date');
+
+      const customStaffEl = document.getElementById('input-staff-custom');
+      if (customStaffEl) {
+        customStaffEl.value = '';
+        customStaffEl.classList.add('hidden');
+        customStaffEl.required = false;
+      }
+      updateFormStaffDropdownByArea();
 
       ['input-billingExcl', 'input-fee', 'input-expRemote', 'input-expHighway', 'input-expExpense', 'input-expOther'].forEach(id => {
         const el = document.getElementById(id);
@@ -1899,6 +1966,71 @@
     // =========================================================================
     // 5. 実績編集モーダル & 削除確認モーダル（1クッション）
     // =========================================================================
+    function updateModalStaffDropdownByArea(preferredStaff = null) {
+      const areaEl = document.getElementById('modal-input-area');
+      const staffEl = document.getElementById('modal-input-staff');
+      const customStaffEl = document.getElementById('modal-input-staff-custom');
+      if (!staffEl) return;
+
+      const selectedArea = (areaEl?.value || '').trim();
+      const targetStaff = preferredStaff !== null
+        ? String(preferredStaff).trim()
+        : (staffEl.value === '__DIRECT__' ? (customStaffEl?.value || '').trim() : staffEl.value);
+
+      if (!selectedArea) {
+        staffEl.innerHTML = '<option value="">エリアを先に選択</option><option value="__DIRECT__">直接入力</option>';
+        if (targetStaff) {
+          staffEl.value = '__DIRECT__';
+          if (customStaffEl) {
+            customStaffEl.value = targetStaff;
+            customStaffEl.classList.remove('hidden');
+            customStaffEl.required = true;
+          }
+        } else if (customStaffEl) {
+          customStaffEl.value = '';
+          customStaffEl.classList.add('hidden');
+          customStaffEl.required = false;
+        }
+        return;
+      }
+
+      const areaStaffs = [...staffList]
+        .filter(s => normalizeAreaName(s.area) === selectedArea)
+        .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+
+      let html = '<option value="">担当者を選択</option>';
+      areaStaffs.forEach(s => {
+        html += `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`;
+      });
+      html += '<option value="__DIRECT__">直接入力</option>';
+      staffEl.innerHTML = html;
+
+      if (targetStaff) {
+        if (Array.from(staffEl.options).some(o => o.value === targetStaff && o.value !== '__DIRECT__')) {
+          staffEl.value = targetStaff;
+          if (customStaffEl) {
+            customStaffEl.value = '';
+            customStaffEl.classList.add('hidden');
+            customStaffEl.required = false;
+          }
+        } else {
+          staffEl.value = '__DIRECT__';
+          if (customStaffEl) {
+            customStaffEl.value = targetStaff;
+            customStaffEl.classList.remove('hidden');
+            customStaffEl.required = true;
+          }
+        }
+      } else {
+        staffEl.value = '';
+        if (customStaffEl) {
+          customStaffEl.value = '';
+          customStaffEl.classList.add('hidden');
+          customStaffEl.required = false;
+        }
+      }
+    }
+
     function startEditRecord(uid) {
       const rec = records.find(r => r._uid === uid);
       if (!rec) return;
@@ -1911,7 +2043,7 @@
       document.getElementById('modal-input-lockerName').value = rec.lockerName || '';
       document.getElementById('modal-input-address').value = rec.address || '';
       document.getElementById('modal-input-area').value = rec.area || '';
-      document.getElementById('modal-input-staff').value = rec.staff || '';
+      updateModalStaffDropdownByArea(rec.staff || '');
 
       const typeSelect = document.getElementById('modal-input-type');
       const typeCustom = document.getElementById('modal-input-type-custom');
@@ -1958,23 +2090,49 @@
       const areaEl = document.getElementById('modal-input-area');
       if (!addrEl || !areaEl) return;
       const info = getPrefectureInfoFromAddress(addrEl.value);
-      if (info && info.area) {
+      if (info && info.area && areaEl.value !== info.area) {
         areaEl.value = info.area;
+        handleModalAreaChange();
       }
     }
 
-    function handleModalAreaChange() {}
+    function handleModalAreaChange() {
+      updateModalStaffDropdownByArea();
+      handleModalTypeChange();
+    }
+
+    function handleModalStaffChange() {
+      const staffEl = document.getElementById('modal-input-staff');
+      const customStaffEl = document.getElementById('modal-input-staff-custom');
+      if (!staffEl) return;
+
+      if (staffEl.value === '__DIRECT__') {
+        if (customStaffEl) {
+          customStaffEl.classList.remove('hidden');
+          customStaffEl.required = true;
+          customStaffEl.focus();
+        }
+      } else if (customStaffEl) {
+        customStaffEl.classList.add('hidden');
+        customStaffEl.required = false;
+        customStaffEl.value = '';
+      }
+      handleModalTypeChange();
+    }
 
     function handleModalTypeChange() {
       const typeEl = document.getElementById('modal-input-type');
       const customEl = document.getElementById('modal-input-type-custom');
       const staffEl = document.getElementById('modal-input-staff');
+      const customStaffEl = document.getElementById('modal-input-staff-custom');
       const billingEl = document.getElementById('modal-input-billingExcl');
       const feeEl = document.getElementById('modal-input-fee');
       if (!typeEl || !billingEl || !feeEl) return;
 
       const selectedType = typeEl.value;
-      const selectedStaff = staffEl ? staffEl.value : '';
+      const selectedStaff = staffEl
+        ? (staffEl.value === '__DIRECT__' ? (customStaffEl?.value || '').trim() : staffEl.value)
+        : '';
 
       if (selectedType === '直接入力') {
         if (customEl) customEl.classList.remove('hidden');
@@ -2029,14 +2187,16 @@
       const lockerName = (document.getElementById('modal-input-lockerName')?.value || '').trim();
       const address = (document.getElementById('modal-input-address')?.value || '').trim();
       const area = (document.getElementById('modal-input-area')?.value || '').trim();
-      const staff = (document.getElementById('modal-input-staff')?.value || '').trim();
+      const rawStaffSelect = (document.getElementById('modal-input-staff')?.value || '').trim();
+      const customStaff = (document.getElementById('modal-input-staff-custom')?.value || '').trim();
+      const staff = rawStaffSelect === '__DIRECT__' ? customStaff : rawStaffSelect;
       const rawTypeSelect = (document.getElementById('modal-input-type')?.value || '').trim();
       const customType = (document.getElementById('modal-input-type-custom')?.value || '').trim();
       const date = (document.getElementById('modal-input-date')?.value || '').trim();
       const remarks = (document.getElementById('modal-input-remarks')?.value || '').trim();
 
-      if (!pcjNo || !lockerName || !address || !area || !rawTypeSelect) {
-        showToast('必須項目（PCJNo.・ロッカー名・住所・エリア・種別）を入力してください', 'error');
+      if (!pcjNo || !lockerName || !address || !area || !staff || !rawTypeSelect || !date) {
+        showToast('必須項目（PCJNo.・ロッカー名・住所・エリア・担当者・種別・実施日）を入力してください', 'error');
         return;
       }
 
@@ -2144,11 +2304,14 @@
 
     function sortRecordsList(list) {
       return [...list].sort((a, b) => {
-        const da = a.date || '';
-        const db = b.date || '';
-        if (da !== db) {
-          if (!da) return 1;
-          if (!db) return -1;
+        const da = normalizeDateForInput(a && a.date);
+        const db = normalizeDateForInput(b && b.date);
+        const hasDa = /^\d{4}-\d{2}-\d{2}$/.test(da);
+        const hasDb = /^\d{4}-\d{2}-\d{2}$/.test(db);
+        if (hasDa !== hasDb) {
+          return hasDa ? -1 : 1;
+        }
+        if (hasDa && hasDb && da !== db) {
           return da.localeCompare(db);
         }
         const areaA = AREAS.indexOf(resolveRecordAreaForSort(a));
@@ -2197,7 +2360,7 @@
       const tbody = document.getElementById('records-table-body');
       if (!tbody) return;
 
-      const filtered = getFilteredRecords();
+      const filtered = sortRecordsList(getFilteredRecords());
 
       let countUrgent = 0;
       let countNormal = 0;
@@ -2222,6 +2385,8 @@
       const count = filtered.length;
       const avgBilling = count > 0 ? Math.round(sumBilling / count) : 0;
       const grossProfit = sumBilling - sumPayTotal;
+
+      checkDuplicateHighwayInOtherExpense();
 
       const setTxt = (id, text) => {
         const el = document.getElementById(id);
@@ -2266,7 +2431,7 @@
         return `
           <tr class="hover:bg-slate-50/80 transition">
             <td class="px-3 py-3 whitespace-nowrap align-top">
-              <div class="font-bold text-slate-800">${escapeHtml(r.date || '実施日未定')}</div>
+              <div class="font-bold ${r.date ? 'text-slate-800' : 'text-slate-400'}">${escapeHtml(r.date || '実施日未定')}</div>
               <div class="text-[11px] font-mono text-slate-500 mt-0.5">${escapeHtml(r.pcjNo || '-')}</div>
             </td>
             <td class="px-3 py-3 whitespace-nowrap align-top">
@@ -2340,7 +2505,7 @@
     }
 
     function copyReportSummary() {
-      const filtered = getFilteredRecords();
+      const filtered = sortRecordsList(getFilteredRecords());
       if (filtered.length === 0) {
         showToast('コピー対象の実績データがありません', 'info');
         return;
@@ -2360,7 +2525,7 @@
     }
 
     function exportCSV() {
-      const filtered = getFilteredRecords();
+      const filtered = sortRecordsList(getFilteredRecords());
       if (filtered.length === 0) {
         showToast('出力対象の実績データがありません', 'info');
         return;
@@ -2409,6 +2574,58 @@
       showToast(`CSVファイルを出力しました（${filtered.length}件）`, 'success');
     }
 
+    function checkDuplicateHighwayInOtherExpense() {
+      const banner = document.getElementById('duplicate-expense-banner');
+      const textEl = document.getElementById('duplicate-expense-text');
+      if (!banner || !textEl) return;
+
+      const dupCount = records.filter(r => {
+        const hw = parseAmount(r.expHighway);
+        const ot = parseAmount(r.expOther);
+        return hw > 0 && ot === hw;
+      }).length;
+
+      if (dupCount > 0) {
+        textEl.textContent = `⚠️ 「立替高速代(税込)」と同じ金額が「その他支払(税込)」に二重計上されているデータが ${dupCount}件 あります。`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    async function fixDuplicateHighwayInOtherExpense() {
+      let fixedCount = 0;
+      records = records.map(r => {
+        const hw = parseAmount(r.expHighway);
+        const ot = parseAmount(r.expOther);
+        if (hw > 0 && ot === hw) {
+          fixedCount++;
+          return {
+            ...r,
+            expOther: 0,
+            updatedAt: formatNowTimestamp()
+          };
+        }
+        return r;
+      });
+
+      if (fixedCount === 0) {
+        checkDuplicateHighwayInOtherExpense();
+        showToast('修正対象の二重計上データはありませんでした', 'info');
+        return;
+      }
+
+      saveRecords();
+      renderRecords();
+      if (!document.getElementById('view-statement')?.classList.contains('hidden')) renderStatement();
+      if (!document.getElementById('view-dashboard')?.classList.contains('hidden')) renderDashboard();
+
+      showToast(`${fixedCount}件の「その他支払(税込)」の重複金額を0円に修正しました`, 'success');
+      if (getSheetUrl()) {
+        await syncToSpreadsheet(false);
+      }
+    }
+
     // =========================================================================
     // 7. 担当者マスタ管理モーダル
     // =========================================================================
@@ -2440,8 +2657,6 @@
       };
 
       const targets = [
-        { id: 'input-staff', placeholder: '担当者を選択（空白可）' },
-        { id: 'modal-input-staff', placeholder: '担当者を選択（空白可）' },
         { id: 'filter-staff', placeholder: 'すべて' },
         { id: 'stmt-staff', placeholder: '担当者を選択' },
         { id: 'dash-staff', placeholder: '全担当者' }
@@ -2456,6 +2671,9 @@
           el.value = prev;
         }
       });
+
+      updateFormStaffDropdownByArea();
+      updateModalStaffDropdownByArea();
     }
 
     function renderStaffGroupedList() {
@@ -2709,11 +2927,11 @@
       const staff = (document.getElementById('stmt-staff')?.value || '').trim();
       if (!staff) return [];
 
-      return records.filter(r => {
+      return sortRecordsList(records.filter(r => {
         if (r.staff !== staff) return false;
         if (month && !(r.date || '').startsWith(month)) return false;
         return true;
-      }).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      }));
     }
 
     function formatJapaneseDateLabel(isoDate) {
@@ -3211,17 +3429,40 @@
 
         const sheetRecords = Array.isArray(data?.records) ? data.records : (Array.isArray(data) ? data : []);
         const sheetStaff = Array.isArray(data?.staff) ? data.staff : [];
+        const isLatestGas = data && data.gasVersion === '2026-12-09-tax-incl-v2';
+
+        if (!isLatestGas && records.length > 0) {
+          updateSheetStatusDot(true);
+          showSyncFeedback('⚠️ スプレッドシート側のGAS（コード.gs）が旧バージョンのため、列ズレ・二重課税データによる上書きをブロックしました。「📊 スプレッドシート連携」＞「📋 GASコードをコピー」から新バージョンでデプロイしてください。', true);
+          if (!silent) {
+            showToast('スプレッドシート側のGASを新バージョンでデプロイしてください', 'error');
+          }
+          return;
+        }
 
         let hadLegacyTaxExcl = false;
-        records = sortRecordsList(sheetRecords.map((r, i) => {
-          const normalized = normalizeRecordObject(r, i);
-          const rawBilling = parseAmount(r.billingExcl ?? r['請求金額(税込)'] ?? r['請求金額（税込）'] ?? r['請求金額(税抜)'] ?? r['請求金額'] ?? 0);
-          const rawFee = parseAmount(r.fee ?? r['支払金額(税込)'] ?? r['支払金額（税込）'] ?? r['支払報酬(税込)'] ?? r['支払金額(税抜)'] ?? r['支払報酬(税抜)'] ?? r['金額(税込)'] ?? 0);
-          if ((rawBilling > 0 && rawBilling !== normalized.billingExcl) || (rawFee > 0 && rawFee !== normalized.fee)) {
-            hadLegacyTaxExcl = true;
-          }
-          return normalized;
-        }));
+        records = sortRecordsList(
+          sheetRecords
+            .filter(r => {
+              const idStr = String(r.id ?? r['ID'] ?? '').trim();
+              const typeStr = String(r.type ?? r['種別'] ?? '').trim();
+              const lockerStr = String(r.lockerName ?? r['ロッカー名'] ?? '').trim();
+              return idStr !== '合計' && typeStr !== '合計' && lockerStr !== '合計';
+            })
+            .map((r, i) => {
+              const normalized = normalizeRecordObject(r, i);
+              const keys = Object.keys(r || {});
+              if (keys.some(k => k.includes('税抜'))) {
+                hadLegacyTaxExcl = true;
+              }
+              const rawBilling = parseAmount(r.billingExcl ?? r['請求金額(税込)'] ?? r['請求金額（税込）'] ?? r['請求金額(税抜)'] ?? r['請求金額'] ?? 0);
+              const rawFee = parseAmount(r.fee ?? r['支払金額(税込)'] ?? r['支払金額（税込）'] ?? r['支払報酬(税込)'] ?? r['支払金額(税抜)'] ?? r['支払報酬(税抜)'] ?? r['金額(税込)'] ?? 0);
+              if ((rawBilling > 0 && rawBilling !== normalized.billingExcl) || (rawFee > 0 && rawFee !== normalized.fee)) {
+                hadLegacyTaxExcl = true;
+              }
+              return normalized;
+            })
+        );
         saveRecords();
 
         if (sheetStaff.length > 0) {
@@ -3274,10 +3515,18 @@
       if (pushBtn) pushBtn.disabled = true;
 
       try {
+        records = sortRecordsList(records);
         const exportRecords = records.map(r => {
           const c = calculateRecordFinancials(r);
           return {
-            ...r,
+            id: r.id || '',
+            date: r.date || '',
+            pcjNo: r.pcjNo || '',
+            lockerName: r.lockerName || '',
+            address: r.address || '',
+            area: r.area || '',
+            staff: r.staff || '',
+            type: r.type || '',
             billingExcl: c.billingIncl,
             billingIncl: c.billingIncl,
             fee: c.fee,
@@ -3287,51 +3536,49 @@
             expOther: c.expOther,
             expTotal: c.expTotal,
             payTotalIncl: c.payTotalIncl,
-            '請求金額(税込)': c.billingIncl,
-            '支払報酬(税込)': c.fee,
-            '遠方手当(税込)': c.expRemote,
-            '立替高速代(税込)': c.expHighway,
-            '立替経費(税込)': c.expExpense,
-            'その他支払(税込)': c.expOther,
-            '支払経費合計(税込)': c.expTotal,
-            '支払総額(税込)': c.payTotalIncl
+            remarks: r.remarks || '',
+            updatedAt: r.updatedAt || ''
           };
         });
 
-        const bodyPayload = JSON.stringify({
+        if (staffList.length === 0 && records.length > 0 && !allowEmptyStaff) {
+          recoverStaffFromRecords(true);
+        }
+
+        const payload = {
           action: 'sync',
           records: exportRecords,
-          staff: [...staffList].sort((a, b) => {
-            const ia = AREAS.indexOf(a.area);
-            const ib = AREAS.indexOf(b.area);
-            if (ia !== ib) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-            return String(a.name || '').localeCompare(String(b.name || ''), 'ja');
-          }),
-          allowEmptyStaff: Boolean(allowEmptyStaff)
-        });
+          staff: staffList
+        };
 
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: bodyPayload,
+          body: JSON.stringify(payload),
           redirect: 'follow'
         });
 
         const text = await res.text();
-        let data = {};
+        let data;
         try {
           data = JSON.parse(text);
-        } catch (e) {}
-
-        if (data && data.status === 'error') {
-          throw new Error(data.message || '書込エラー');
+        } catch (e) {
+          throw new Error('GASからの応答が不正です');
         }
 
-        const syncedStaffCount = typeof data?.staffCount === 'number' ? data.staffCount : staffList.length;
+        if (data && data.status === 'error') {
+          throw new Error(data.message || '書き込みエラー');
+        }
+
         updateSheetStatusDot(true);
-        if (!silent) {
-          showSyncFeedback(`スプレッドシートへ書き込みました（実績一覧: ${exportRecords.length}件 / 担当者マスタ: ${syncedStaffCount}名）`);
-          showToast(`スプレッドシートへ反映しました（担当者マスタ: ${syncedStaffCount}名）`, 'success');
+        if (data && data.gasVersion !== '2026-12-09-tax-incl-v2') {
+          showSyncFeedback('⚠️ スプレッドシート側のGAS（コード.gs）が旧バージョンのため、正しい税込列・計算式で上書きされていません。「📊 スプレッドシート連携」＞「📋 GASコードをコピー」から新バージョンでデプロイしてください。', true);
+          if (!silent) {
+            showToast('スプレッドシート側のGAS更新（新バージョンでデプロイ）が必要です', 'error');
+          }
+        } else if (!silent) {
+          showSyncFeedback(`スプレッドシートへ書き込みました（実績 ${exportRecords.length}件 / 担当者 ${staffList.length}名）`);
+          showToast(`シートへ ${exportRecords.length}件 を書き込みました`, 'success');
         }
       } catch (err) {
         console.error('シート書込エラー', err);
@@ -3348,13 +3595,13 @@
 
     window.__openSheetSettingsModalImpl = function() {
       const urlInput = document.getElementById('gas-url-input');
-      if (urlInput) urlInput.value = getSheetUrl();
       const autoSyncEl = document.getElementById('gas-auto-sync');
-      if (autoSyncEl) autoSyncEl.checked = getAutoSyncEnabled();
       const autoPullEl = document.getElementById('gas-auto-pull');
-      if (autoPullEl) autoPullEl.checked = getAutoPullEnabled();
-
       const resBox = document.getElementById('sheet-test-result');
+
+      if (urlInput) urlInput.value = getSheetUrl();
+      if (autoSyncEl) autoSyncEl.checked = getAutoSyncEnabled();
+      if (autoPullEl) autoPullEl.checked = getAutoPullEnabled();
       if (resBox) resBox.classList.add('hidden');
 
       const modal = document.getElementById('sheet-modal');
@@ -3369,47 +3616,73 @@
       const autoSync = Boolean(document.getElementById('gas-auto-sync')?.checked);
       const autoPull = Boolean(document.getElementById('gas-auto-pull')?.checked);
 
-      safeSetStorage(STORAGE_KEYS.SHEET_URL, urlVal || DEFAULT_GAS_URL);
+      safeSetStorage(STORAGE_KEYS.SHEET_URL, urlVal);
       safeSetStorage(STORAGE_KEYS.AUTO_SYNC, String(autoSync));
       safeSetStorage(STORAGE_KEYS.AUTO_PULL, String(autoPull));
-      updateSheetStatusDot(true);
+
+      updateSheetStatusDot();
       showToast('スプレッドシート連携設定を保存しました', 'success');
     }
 
     async function testSpreadsheetConnection() {
-      const urlVal = (document.getElementById('gas-url-input')?.value || '').trim();
+      const urlVal = (document.getElementById('gas-url-input')?.value || '').trim() || getSheetUrl();
       const resBox = document.getElementById('sheet-test-result');
+      const btn = document.getElementById('btn-test-sheet');
       if (!urlVal) {
         showToast('GAS URLを入力してください', 'error');
         return;
       }
+      if (btn) btn.disabled = true;
       if (resBox) {
         resBox.className = 'mt-2 p-3 rounded-xl text-xs border bg-slate-50 border-slate-200 text-slate-700';
         resBox.textContent = '接続テスト中...';
         resBox.classList.remove('hidden');
       }
+
       try {
         const sep = urlVal.includes('?') ? '&' : '?';
-        const res = await fetch(`${urlVal}${sep}action=read&_ts=${Date.now()}`);
-        const json = await res.json();
-        const recCount = Array.isArray(json?.records) ? json.records.length : 0;
-        const staffCount = Array.isArray(json?.staff) ? json.staff.length : 0;
-        if (resBox) {
-          resBox.className = 'mt-2 p-3 rounded-xl text-xs border bg-emerald-50 border-emerald-200 text-emerald-800';
-          resBox.textContent = `✅ 接続成功！ シート上の実績: ${recCount}件 / 担当者マスタ: ${staffCount}名`;
+        const res = await fetch(`${urlVal}${sep}action=read&_ts=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+        const text = await res.text();
+        const data = JSON.parse(text);
+        if (data && data.status === 'error') {
+          throw new Error(data.message || 'GASエラー');
         }
-      } catch (e) {
+        const recCount = Array.isArray(data?.records) ? data.records.length : 0;
+        const staffCount = Array.isArray(data?.staff) ? data.staff.length : 0;
+        const isLatest = data && data.gasVersion === '2026-12-09-tax-incl-v2';
+        if (resBox) {
+          if (isLatest) {
+            resBox.className = 'mt-2 p-3 rounded-xl text-xs border bg-emerald-50 border-emerald-200 text-emerald-800';
+            resBox.textContent = `✅ 接続成功（最新GAS対応済み）！スプレッドシート上の実績 ${recCount}件 / 担当者 ${staffCount}名 を確認しました。`;
+          } else {
+            resBox.className = 'mt-2 p-3 rounded-xl text-xs border bg-amber-50 border-amber-300 text-amber-900';
+            resBox.textContent = `⚠️ 接続できましたが、スプレッドシート側のGASが旧バージョンです。下の「📋 GASコードをコピー」から貼り付けて「新バージョン」でデプロイしてください。`;
+          }
+        }
+        updateSheetStatusDot(true);
+      } catch (err) {
         if (resBox) {
           resBox.className = 'mt-2 p-3 rounded-xl text-xs border bg-rose-50 border-rose-200 text-rose-800';
-          resBox.textContent = `⚠️ 接続失敗: ${e.message}`;
+          resBox.textContent = `⚠️ 接続失敗: ${err.message}`;
         }
+        updateSheetStatusDot(false);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
     function copyBookmarkUrlWithGas() {
       const urlVal = (document.getElementById('gas-url-input')?.value || '').trim() || getSheetUrl();
+      if (!urlVal) {
+        showToast('GAS URLを入力してください', 'error');
+        return;
+      }
       const base = window.location.href.split('#')[0];
-      copyTextToClipboard(`${base}#gas=${encodeURIComponent(urlVal)}`);
+      const fullUrl = `${base}#gas=${encodeURIComponent(urlVal)}`;
+      copyTextToClipboard(fullUrl);
     }
 
     function getGasTemplateCode() {
@@ -3428,97 +3701,85 @@ function doPost(e) {
 }
 
 function handleRequest(e, body) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var recSheet = ss.getSheetByName('実績一覧') || ss.insertSheet('実績一覧');
-  var staffSheet = ss.getSheetByName('担当者マスタ') || ss.insertSheet('担当者マスタ');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var recSheet = ss.getSheetByName('実績一覧') || ss.insertSheet('実績一覧');
+    var staffSheet = ss.getSheetByName('担当者マスタ') || ss.insertSheet('担当者マスタ');
 
-  var recHeaders = [
-    'ID', '実施日', 'PCJNo.', 'ロッカー名', '住所', 'エリア', '担当者', '種別',
-    '請求金額(税込)', '支払報酬(税込)', '遠方手当(税込)', '立替高速代(税込)',
-    '立替経費(税込)', 'その他支払(税込)', '支払経費合計(税込)', '支払総額(税込)', '特記事項', '更新日時'
-  ];
-  var staffHeaders = ['担当エリア', '担当者名', '振込先口座'];
+    var recHeaders = [
+      'ID', '実施日', 'PCJNo.', 'ロッカー名', '住所', 'エリア', '担当者', '種別',
+      '請求金額(税込)', '支払報酬(税込)', '遠方手当(税込)', '立替高速代(税込)',
+      '立替経費(税込)', 'その他支払(税込)', '支払経費合計(税込)', '支払総額(税込)',
+      '特記事項', '更新日時'
+    ];
+    var staffHeaders = ['担当エリア', '担当者名', '振込先口座'];
 
-  var action = (body && body.action) || (e && e.parameter && e.parameter.action) || 'read';
+    var action = (body && body.action) || (e && e.parameter && e.parameter.action) || 'read';
 
-  if (action === 'sync' && body) {
-    var recs = Array.isArray(body.records) ? body.records : [];
-    recSheet.clearContents();
-    recSheet.getRange(1, 1, 1, recHeaders.length).setValues([recHeaders]);
-    recSheet.getRange(1, 1, 1, recHeaders.length).setFontWeight('bold').setBackground('#f1f5f9');
-    if (recs.length > 0) {
-      var rows = recs.map(function(r) {
-        var billingTaxIncl = Number(r['請求金額(税込)'] || r.billingIncl || r.billingExcl || 0);
-        var feeTaxIncl = Number(r['支払報酬(税込)'] || r.fee || 0);
-        var remoteTaxIncl = Number(r['遠方手当(税込)'] || r.expRemote || 0);
-        var highwayTaxIncl = Number(r['立替高速代(税込)'] || r.expHighway || 0);
-        var expenseTaxIncl = Number(r['立替経費(税込)'] || r.expExpense || 0);
-        var otherTaxIncl = Number(r['その他支払(税込)'] || r.expOther || 0);
-        var expTotalTaxIncl = Number(r['支払経費合計(税込)'] || r.expTotal || (remoteTaxIncl + highwayTaxIncl + expenseTaxIncl + otherTaxIncl));
-        var payTotalTaxIncl = Number(r['支払総額(税込)'] || r.payTotalIncl || (feeTaxIncl + expTotalTaxIncl));
-        return [
-          r.id || '', r.date || '', r.pcjNo || '', r.lockerName || '', r.address || '',
-          r.area || '', r.staff || '', r.type || '',
-          billingTaxIncl,
-          feeTaxIncl,
-          remoteTaxIncl,
-          highwayTaxIncl,
-          expenseTaxIncl,
-          otherTaxIncl,
-          expTotalTaxIncl,
-          payTotalTaxIncl,
-          r.remarks || '', r.updatedAt || ''
-        ];
-      });
-      recSheet.getRange(2, 1, rows.length, recHeaders.length).setValues(rows);
-
-      // 種別が「緊急」のセルを赤く強調表示
-      var typeRange = recSheet.getRange(2, 8, rows.length, 1);
-      var typeBgColors = [];
-      var typeFontColors = [];
-      var typeFontWeights = [];
-      for (var i = 0; i < rows.length; i++) {
-        if (String(rows[i][7]).trim() === '緊急') {
-          typeBgColors.push(['#fee2e2']);
-          typeFontColors.push(['#dc2626']);
-          typeFontWeights.push(['bold']);
-        } else {
-          typeBgColors.push([null]);
-          typeFontColors.push(['#1e293b']);
-          typeFontWeights.push(['normal']);
-        }
+    if (action === 'sync' && body) {
+      var recs = Array.isArray(body.records) ? body.records : [];
+      var toTaxInclInt = function(val) {
+        if (typeof val === 'number') return isFinite(val) ? Math.round(val) : 0;
+        var cleaned = String(val === null || val === undefined ? '' : val)
+          .replace(/[０-９]/g, function(ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); })
+          .replace(/[,¥￥円\\s　]/g, '');
+        var n = Number(cleaned);
+        return isFinite(n) ? Math.round(n) : 0;
+      };
+      recSheet.clear();
+      if (recSheet.getMaxColumns() > recHeaders.length) {
+        recSheet.deleteColumns(recHeaders.length + 1, recSheet.getMaxColumns() - recHeaders.length);
       }
-      typeRange.setBackgrounds(typeBgColors);
-      typeRange.setFontColors(typeFontColors);
-      typeRange.setFontWeights(typeFontWeights);
-    }
+      recSheet.getRange(1, 1, 1, recHeaders.length).setValues([recHeaders]);
+      recSheet.getRange(1, 1, 1, recHeaders.length).setFontWeight('bold').setBackground('#f1f5f9');
+      if (recs.length > 0) {
+        var rows = recs.map(function(r, idx) {
+          var rowNum = idx + 2;
+          var billingTaxIncl = toTaxInclInt(r.billingIncl !== undefined ? r.billingIncl : (r['請求金額(税込)'] !== undefined ? r['請求金額(税込)'] : r.billingExcl));
+          var feeTaxIncl = toTaxInclInt(r.fee !== undefined ? r.fee : (r['支払報酬(税込)'] !== undefined ? r['支払報酬(税込)'] : r['支払金額(税込)']));
+          var remoteTaxIncl = toTaxInclInt(r.expRemote !== undefined ? r.expRemote : r['遠方手当(税込)']);
+          var highwayTaxIncl = toTaxInclInt(r.expHighway !== undefined ? r.expHighway : r['立替高速代(税込)']);
+          var expenseTaxIncl = toTaxInclInt(r.expExpense !== undefined ? r.expExpense : r['立替経費(税込)']);
+          var otherTaxIncl = toTaxInclInt(r.expOther !== undefined ? r.expOther : r['その他支払(税込)']);
+          return [
+            r.id || '', r.date || '', r.pcjNo || '', r.lockerName || '', r.address || '',
+            r.area || '', r.staff || '', r.type || '',
+            billingTaxIncl,
+            feeTaxIncl,
+            remoteTaxIncl,
+            highwayTaxIncl,
+            expenseTaxIncl,
+            otherTaxIncl,
+            '=SUM(K' + rowNum + ':N' + rowNum + ')',
+            '=J' + rowNum + '+O' + rowNum,
+            r.remarks || '', r.updatedAt || ''
+          ];
+        });
+        recSheet.getRange(2, 1, rows.length, recHeaders.length).setValues(rows);
 
-    // 金額列（I列〜P列：すべて税込）に通貨書式を設定
-    var maxRows = Math.max(recSheet.getMaxRows(), 2);
-    recSheet.getRange(1, 9, 1, 8).setBackground('#e0f2fe');
-    recSheet.getRange(2, 9, maxRows - 1, 8).setNumberFormat('¥#,##0');
+        var lastDataRow = rows.length + 1;
+        var totalRowNum = lastDataRow + 1;
+        var totalRow = [
+          '合計', '', '', '', '', '', '', '',
+          '=SUM(I2:I' + lastDataRow + ')',
+          '=SUM(J2:J' + lastDataRow + ')',
+          '=SUM(K2:K' + lastDataRow + ')',
+          '=SUM(L2:L' + lastDataRow + ')',
+          '=SUM(M2:M' + lastDataRow + ')',
+          '=SUM(N2:N' + lastDataRow + ')',
+          '=SUM(O2:O' + lastDataRow + ')',
+          '=SUM(P2:P' + lastDataRow + ')',
+          '', ''
+        ];
+        recSheet.getRange(totalRowNum, 1, 1, recHeaders.length).setValues([totalRow]);
+        recSheet.getRange(totalRowNum, 1, 1, recHeaders.length).setFontWeight('bold').setBackground('#e2e8f0');
+        recSheet.getRange(2, 9, rows.length + 1, 8).setNumberFormat('¥#,##0');
+      }
 
-    // シート上で直接「緊急」と入力・変更した場合も自動で赤くなる条件付き書式を設定
-    var condRange = recSheet.getRange(2, 8, maxRows - 1, 1);
-    var urgentRule = SpreadsheetApp.newConditionalFormatRule()
-      .whenTextEqualTo('緊急')
-      .setBackground('#fee2e2')
-      .setFontColor('#dc2626')
-      .setBold(true)
-      .setRanges([condRange])
-      .build();
-    recSheet.setConditionalFormatRules([urgentRule]);
-
-    var staffs = Array.isArray(body.staff) ? body.staff.slice() : [];
-    var areaOrder = ['東北・北海道', '北関東', '中部', '関西', '中国・四国', '九州'];
-    staffs.sort(function(a, b) {
-      var ia = areaOrder.indexOf(String(a.area || '').trim());
-      var ib = areaOrder.indexOf(String(b.area || '').trim());
-      if (ia !== ib) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-      return String(a.name || '').localeCompare(String(b.name || ''), 'ja');
-    });
-    if (staffs.length > 0 || body.allowEmptyStaff === true) {
-      staffSheet.clearContents();
+      var staffs = Array.isArray(body.staff) ? body.staff : [];
+      staffSheet.clear();
       staffSheet.getRange(1, 1, 1, staffHeaders.length).setValues([staffHeaders]);
       staffSheet.getRange(1, 1, 1, staffHeaders.length).setFontWeight('bold').setBackground('#f1f5f9');
       if (staffs.length > 0) {
@@ -3527,43 +3788,67 @@ function handleRequest(e, body) {
         });
         staffSheet.getRange(2, 1, sRows.length, staffHeaders.length).setValues(sRows);
       }
-    } else if (staffSheet.getLastRow() === 0) {
-      staffSheet.getRange(1, 1, 1, staffHeaders.length).setValues([staffHeaders]);
-      staffSheet.getRange(1, 1, 1, staffHeaders.length).setFontWeight('bold').setBackground('#f1f5f9');
+
+      SpreadsheetApp.flush();
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'ok',
+        gasVersion: '2026-12-09-tax-incl-v2',
+        count: recs.length
+      })).setMimeType(ContentService.MimeType.JSON);
     }
-  }
 
-  SpreadsheetApp.flush();
-  var outRecords = readSheetObjects(recSheet);
-  var outStaff = readSheetObjects(staffSheet);
-
-  return ContentService
-    .createTextOutput(JSON.stringify({ status: 'ok', records: outRecords, staff: outStaff, staffCount: outStaff.length }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function readSheetObjects(sheet) {
-  var lastRow = sheet.getLastRow();
-  var lastCol = sheet.getLastColumn();
-  if (lastRow < 2 || lastCol < 1) return [];
-  var values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
-  var headers = values[0];
-  var tz = Session.getScriptTimeZone() || 'Asia/Tokyo';
-  var list = [];
-  for (var i = 1; i < values.length; i++) {
-    var row = values[i];
-    if (row.join('') === '') continue;
-    var obj = {};
-    for (var j = 0; j < headers.length; j++) {
-      var val = row[j];
-      if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-        val = Utilities.formatDate(val, tz, 'yyyy-MM-dd');
+    var recValues = recSheet.getDataRange().getValues();
+    var outRecords = [];
+    if (recValues.length > 1) {
+      var headers = recValues[0];
+      for (var i = 1; i < recValues.length; i++) {
+        var row = recValues[i];
+        if (row.join('').trim() === '') continue;
+        if (String(row[0] || '').trim() === '合計' || String(row[7] || '').trim() === '合計') continue;
+        var obj = {};
+        for (var j = 0; j < headers.length; j++) {
+          var key = String(headers[j] || '').trim();
+          if (!key) continue;
+          var val = row[j];
+          if (val instanceof Date && !isNaN(val.getTime())) {
+            val = Utilities.formatDate(val, 'Asia/Tokyo', 'yyyy-MM-dd');
+          }
+          obj[key] = val;
+        }
+        outRecords.push(obj);
       }
-      obj[String(headers[j]).trim()] = val;
     }
-    list.push(obj);
+
+    var staffValues = staffSheet.getDataRange().getValues();
+    var outStaff = [];
+    if (staffValues.length > 1) {
+      var sHeaders = staffValues[0];
+      for (var si = 1; si < staffValues.length; si++) {
+        var sRow = staffValues[si];
+        if (sRow.join('').trim() === '') continue;
+        var sObj = {};
+        for (var sj = 0; sj < sHeaders.length; sj++) {
+          var sKey = String(sHeaders[sj] || '').trim();
+          if (sKey) sObj[sKey] = sRow[sj];
+        }
+        outStaff.push(sObj);
+      }
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'ok',
+      gasVersion: '2026-12-09-tax-incl-v2',
+      records: outRecords,
+      staff: outStaff
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      message: err.message || String(err)
+    })).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
   }
-  return list;
 }`;
     }
 
@@ -3572,31 +3857,42 @@ function readSheetObjects(sheet) {
     }
 
     // =========================================================================
-    // 11. アプリ初期化処理
+    // 11. 初期化処理
     // =========================================================================
     function initApp() {
       loadLocalData();
       records = sortRecordsList(records);
-      refreshStaffSelectors();
-      loadStatementConfig();
 
+      const currentMonth = getCurrentMonthISO();
       const stmtMonthEl = document.getElementById('stmt-month');
       if (stmtMonthEl && !stmtMonthEl.value) {
-        stmtMonthEl.value = getCurrentMonthISO();
+        stmtMonthEl.value = currentMonth;
       }
 
-      syncDatePlaceholderState('input-date');
-      syncDatePlaceholderState('modal-input-date');
-      updateFormLiveSummary();
-      updateSheetStatusDot();
-      renderRecords();
+      const gasPreviewEl = document.getElementById('gas-template-preview');
+      if (gasPreviewEl) {
+        gasPreviewEl.value = getGasTemplateCode();
+      }
 
-      document.addEventListener('keydown', (e) => {
+      loadStatementConfig();
+      refreshStaffSelectors();
+      syncDatePlaceholderState('input-date');
+      updateFormLiveSummary();
+      renderRecords();
+      updateSheetStatusDot();
+
+      document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
           closeStaffModal();
           closeSheetSettingsModal();
           closeEditRecordModal();
           closeDeleteConfirmModal();
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && getAutoPullEnabled() && getSheetUrl()) {
+          syncFromSpreadsheet(true);
         }
       });
 
