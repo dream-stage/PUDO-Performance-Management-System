@@ -111,6 +111,17 @@
           } else if (act === 'open-sheet' && typeof window.openSheetSettingsModal === 'function') {
             window.openSheetSettingsModal();
           }
+          return;
+        }
+
+        // 加算内訳複数選択ドロップダウンの外側クリックで閉じる
+        var formDropdown = document.getElementById('input-billingAdd-dropdown');
+        if (formDropdown && !formDropdown.classList.contains('hidden') && !targetEl.closest('#input-billingAdd-wrapper')) {
+          formDropdown.classList.add('hidden');
+        }
+        var modalDropdown = document.getElementById('modal-billingAdd-dropdown');
+        if (modalDropdown && !modalDropdown.classList.contains('hidden') && !targetEl.closest('#modal-billingAdd-wrapper')) {
+          modalDropdown.classList.add('hidden');
         }
       });
     }
@@ -239,7 +250,7 @@
           </div>
 
           <!-- 基本情報（2行目） -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">担当者 <span class="text-rose-500">*</span></label>
               <select id="input-staff" required onchange="handleFormStaffChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400">
@@ -267,21 +278,42 @@
                 <span id="input-date-placeholder" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-400 group-focus-within:hidden">実施日を選択</span>
               </div>
             </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">特記事項</label>
-              <input type="text" id="input-remarks" placeholder="作業内容や備考など" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
-            </div>
           </div>
 
           <!-- 金額・経費情報 -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-3 border-t border-slate-100">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
             <div>
               <div class="flex items-center justify-between mb-1">
                 <label class="text-xs font-semibold text-indigo-700">請求金額(税込)</label>
                 <span id="billing-lock-badge" class="text-[10px] px-1.5 py-0.2 bg-indigo-100 text-indigo-700 rounded font-semibold">-</span>
               </div>
               <input type="number" id="input-billingExcl" min="0" step="1" value="0" oninput="updateFormLiveSummary()" class="w-full px-3 py-2 text-sm font-semibold border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+            </div>
+
+            <div id="input-billingAdd-wrapper" class="relative">
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold text-indigo-700">請求加算金額(税込)</label>
+                <span id="billingAdd-count-badge" class="text-[10px] px-1.5 py-0.2 bg-indigo-100 text-indigo-700 rounded font-semibold">自動転記</span>
+              </div>
+              <input type="number" id="input-billingAdd" min="0" step="1" value="0" oninput="handleBillingAddManualInput('input')" class="w-full px-3 py-2 text-sm font-semibold border border-indigo-200 bg-indigo-50/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+              <button type="button" id="input-billingAdd-trigger" onclick="toggleBillingAddDropdown('input')" class="mt-1.5 w-full px-2.5 py-1.5 text-[11px] font-semibold border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 rounded-xl flex items-center justify-between gap-1 transition">
+                <span id="input-billingAdd-label" class="truncate">自動転記する内訳を選択</span>
+                <span class="text-[10px] shrink-0">▼</span>
+              </button>
+              <div id="input-billingAdd-dropdown" class="hidden absolute left-0 mt-1 w-56 bg-white border border-slate-200 rounded-xl shadow-lg p-2 z-30 space-y-1">
+                <label class="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-700 hover:bg-indigo-50 rounded-lg cursor-pointer">
+                  <input type="checkbox" class="input-billingAdd-chk rounded text-indigo-600" value="立替高速代(税込)" onchange="handleBillingAddSelectionChange('input')" />
+                  <span>立替高速代(税込)</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-700 hover:bg-indigo-50 rounded-lg cursor-pointer">
+                  <input type="checkbox" class="input-billingAdd-chk rounded text-indigo-600" value="立替経費(税込)" onchange="handleBillingAddSelectionChange('input')" />
+                  <span>立替経費(税込)</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-700 hover:bg-indigo-50 rounded-lg cursor-pointer">
+                  <input type="checkbox" class="input-billingAdd-chk rounded text-indigo-600" value="その他支払(税込)" onchange="handleBillingAddSelectionChange('input')" />
+                  <span>その他支払(税込)</span>
+                </label>
+              </div>
             </div>
 
             <div>
@@ -299,17 +331,22 @@
 
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">立替高速代(税込)</label>
-              <input type="number" id="input-expHighway" min="0" step="1" value="0" oninput="updateFormLiveSummary()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <input type="number" id="input-expHighway" min="0" step="1" value="0" oninput="handleFormExpenseInput()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
             </div>
 
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">立替経費(税込)</label>
-              <input type="number" id="input-expExpense" min="0" step="1" value="0" oninput="updateFormLiveSummary()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <input type="number" id="input-expExpense" min="0" step="1" value="0" oninput="handleFormExpenseInput()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
             </div>
 
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">その他支払(税込)</label>
-              <input type="number" id="input-expOther" min="0" step="1" value="0" oninput="updateFormLiveSummary()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <input type="number" id="input-expOther" min="0" step="1" value="0" oninput="handleFormExpenseInput()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">特記事項</label>
+              <input type="text" id="input-remarks" placeholder="作業内容や備考など" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
             </div>
           </div>
 
@@ -373,10 +410,15 @@
       <!-- 同期ステータス通知バナー -->
       <div id="sync-feedback-banner" class="hidden rounded-xl border px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border-slate-200 text-slate-700">
         <div id="sync-feedback-text"></div>
-        <button type="button" onclick="document.getElementById('sync-feedback-banner').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold self-end sm:self-center">✕</button>
+        <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+          <button type="button" id="sync-feedback-copy-gas-btn" onclick="copyGasTemplateCode(); openSheetSettingsModal();" class="hidden px-3 py-1 text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition">
+            📋 最新GASコードをコピー
+          </button>
+          <button type="button" onclick="document.getElementById('sync-feedback-banner').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+        </div>
       </div>
 
-      <!-- 立替高速代・その他支払の二重計上検出＆ワンクリック修復バナー -->
+      <!-- 立替高速代・遠方手当・その他支払の二重計上検出＆ワンクリック修復バナー -->
       <div id="duplicate-expense-banner" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
         <div id="duplicate-expense-text" class="font-semibold"></div>
         <div class="flex items-center gap-2 shrink-0">
@@ -392,7 +434,13 @@
         <!-- ツールバー -->
         <div class="p-4 sm:p-5 border-b border-slate-100 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-bold text-slate-800">実績一覧</h3>
+            <div class="flex items-center gap-2.5">
+              <h3 class="text-base font-bold text-slate-800">実績一覧</h3>
+              <span id="auto-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="auto-sync-badge-text">自動同期ON</span>
+              </span>
+            </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="applySortOrderNow()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
                 ⇅ 並び順整列
@@ -412,14 +460,14 @@
             </div>
           </div>
 
-          <!-- フィルター -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <!-- 絞り込みフィルター -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 pt-3 border-t border-slate-100">
             <div>
-              <label class="block text-[10px] font-semibold text-slate-500 mb-1">対象年月</label>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">実施年月</label>
               <input type="month" id="filter-month" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white" />
             </div>
             <div>
-              <label class="block text-[10px] font-semibold text-slate-500 mb-1">エリア</label>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">エリア</label>
               <select id="filter-area" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
                 <option value="">すべて</option>
                 <option value="東北・北海道">東北・北海道</option>
@@ -431,13 +479,13 @@
               </select>
             </div>
             <div>
-              <label class="block text-[10px] font-semibold text-slate-500 mb-1">担当者</label>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">担当者</label>
               <select id="filter-staff" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
                 <option value="">すべて</option>
               </select>
             </div>
             <div>
-              <label class="block text-[10px] font-semibold text-slate-500 mb-1">種別</label>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">種別</label>
               <select id="filter-type" onchange="renderRecords()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
                 <option value="">すべて</option>
                 <option value="緊急">緊急</option>
@@ -446,13 +494,13 @@
                 <option value="直接入力">直接入力</option>
               </select>
             </div>
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-500 mb-1">キーワード</label>
-              <input type="text" id="filter-keyword" oninput="renderRecords()" placeholder="PCJNo・ロッカー・備考" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
-            </div>
-            <div class="flex items-end">
-              <button type="button" onclick="resetFilters()" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
-                条件リセット
+            <div class="sm:col-span-2 flex items-end gap-2">
+              <div class="flex-1">
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">キーワード検索</label>
+                <input type="text" id="filter-keyword" oninput="renderRecords()" placeholder="PCJNo.・ロッカー名・住所・特記事項" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl" />
+              </div>
+              <button type="button" onclick="resetFilters()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl whitespace-nowrap transition">
+                リセット
               </button>
             </div>
           </div>
@@ -468,6 +516,7 @@
                 <th class="px-3 py-3 font-bold whitespace-nowrap">ロッカー名 / 住所</th>
                 <th class="px-3 py-3 font-bold text-center whitespace-nowrap">種別</th>
                 <th class="px-3 py-3 font-bold text-right whitespace-nowrap">請求金額(税込)</th>
+                <th class="px-3 py-3 font-bold text-right whitespace-nowrap">請求加算金額(税込)</th>
                 <th class="px-3 py-3 font-bold text-right whitespace-nowrap">支払報酬(税込)</th>
                 <th class="px-3 py-3 font-bold text-right whitespace-nowrap">支払経費(税込)</th>
                 <th class="px-3 py-3 font-bold text-right whitespace-nowrap">支払総額(税込)</th>
@@ -477,7 +526,7 @@
             </thead>
             <tbody id="records-table-body" class="divide-y divide-slate-100">
               <tr>
-                <td colspan="10" class="px-4 py-8 text-center text-slate-400">読み込み中...</td>
+                <td colspan="11" class="px-4 py-8 text-center text-slate-400">読み込み中...</td>
               </tr>
             </tbody>
           </table>
@@ -588,49 +637,51 @@
               <div id="stmt-line-editor-box" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
                 <div class="grid grid-cols-2 gap-2">
                   <div>
-                    <label class="block text-[10px] font-semibold text-slate-600">実施日</label>
-                    <input type="date" id="stmt-line-date" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">実施日</label>
+                    <input type="date" id="stmt-line-date" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white" />
                   </div>
                   <div>
-                    <label class="block text-[10px] font-semibold text-slate-600">種別</label>
-                    <select id="stmt-line-type" onchange="handleStmtLineTypeChange()" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">種別</label>
+                    <select id="stmt-line-type" onchange="handleStmtLineTypeChange()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
                       <option value="緊急">緊急</option>
                       <option value="通常">通常</option>
                       <option value="定期点検">定期点検</option>
                       <option value="直接入力">直接入力</option>
                     </select>
-                    <input type="text" id="stmt-line-type-custom" placeholder="種別名（任意）" class="hidden mt-1 w-full px-2 py-1 text-[11px] border border-amber-300 bg-amber-50/40 rounded-lg" />
+                    <input type="text" id="stmt-line-type-custom" placeholder="種別名を入力" class="hidden mt-1 w-full px-2.5 py-1 text-xs border border-amber-300 bg-white rounded-xl" />
                   </div>
                 </div>
                 <div>
-                  <label class="block text-[10px] font-semibold text-slate-600">ロッカー名</label>
-                  <input type="text" id="stmt-line-locker" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">ロッカー名</label>
+                  <input type="text" id="stmt-line-locker" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white" />
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <div>
-                    <label class="block text-[10px] font-semibold text-slate-600">支払報酬(税込)</label>
-                    <input type="number" id="stmt-line-fee" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">金額(税込)</label>
+                    <input type="number" id="stmt-line-fee" min="0" step="1" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white" />
                   </div>
                   <div>
-                    <label class="block text-[10px] font-semibold text-slate-600">遠方手当(税込)</label>
-                    <input type="number" id="stmt-line-remote" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">遠方手当(税込)</label>
+                    <input type="number" id="stmt-line-remote" min="0" step="1" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white" />
                   </div>
                   <div>
-                    <label class="block text-[10px] font-semibold text-slate-600">立替高速代(税込)</label>
-                    <input type="number" id="stmt-line-highway" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">立替高速料金(税込)</label>
+                    <input type="number" id="stmt-line-highway" min="0" step="1" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white" />
                   </div>
                   <div>
-                    <label class="block text-[10px] font-semibold text-slate-600">立替経費(税込)</label>
-                    <input type="number" id="stmt-line-expense" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">立替経費(税込)</label>
+                    <input type="number" id="stmt-line-expense" min="0" step="1" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white" />
+                  </div>
+                  <div class="col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">その他支払(税込)</label>
+                    <input type="number" id="stmt-line-other" min="0" step="1" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white" />
                   </div>
                 </div>
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-600">その他支払(税込)</label>
-                  <input type="number" id="stmt-line-other" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                <div class="flex justify-end pt-1">
+                  <button type="button" onclick="applyStatementLineEdit()" class="px-3.5 py-1.5 text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white rounded-xl transition">
+                    明細に反映
+                  </button>
                 </div>
-                <button type="button" onclick="applyStatementLineEdit()" class="w-full py-2 text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-xl transition">
-                  ✓ この明細行を更新
-                </button>
               </div>
             </div>
           </div>
@@ -1048,8 +1099,9 @@
             <select id="modal-input-staff" required onchange="handleModalStaffChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
               <option value="">エリアを先に選択</option>
             </select>
-            <input type="text" id="modal-input-staff-custom" placeholder="担当者名を入力" oninput="handleModalTypeChange()" class="hidden mt-1.5 w-full px-3 py-1.5 text-xs border border-sky-300 bg-sky-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            <input type="text" id="modal-input-staff-custom" placeholder="担当者名を入力" oninput="handleModalTypeChange()" class="hidden mt-1.5 w-full px-3 py-1.5 text-xs border border-amber-300 bg-amber-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
           </div>
+
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">種別 <span class="text-rose-500">*</span></label>
             <select id="modal-input-type" required onchange="handleModalTypeChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
@@ -1059,8 +1111,9 @@
               <option value="定期点検">定期点検</option>
               <option value="直接入力">直接入力</option>
             </select>
-            <input type="text" id="modal-input-type-custom" placeholder="種別名を入力（未入力時は「直接入力」）" class="hidden mt-1.5 w-full px-3 py-1.5 text-xs border border-sky-300 bg-sky-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            <input type="text" id="modal-input-type-custom" placeholder="種別名を入力" class="hidden mt-1.5 w-full px-3 py-1.5 text-xs border border-amber-300 bg-amber-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" />
           </div>
+
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">実施日 <span class="text-rose-500">*</span></label>
             <div class="relative group">
@@ -1070,10 +1123,35 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
           <div>
             <label class="block text-xs font-semibold text-indigo-700 mb-1">請求金額(税込)</label>
             <input type="number" id="modal-input-billingExcl" min="0" step="1" oninput="updateModalLiveSummary()" class="w-full px-3 py-2 text-sm font-semibold border border-indigo-200 bg-indigo-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+          </div>
+          <div id="modal-billingAdd-wrapper" class="relative">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-indigo-700">請求加算金額(税込)</label>
+              <span class="text-[10px] px-1.5 py-0.2 bg-indigo-100 text-indigo-700 rounded font-semibold">自動転記</span>
+            </div>
+            <input type="number" id="modal-input-billingAdd" min="0" step="1" oninput="handleBillingAddManualInput('modal-input')" class="w-full px-3 py-2 text-sm font-semibold border border-indigo-200 bg-indigo-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+            <button type="button" id="modal-input-billingAdd-trigger" onclick="toggleBillingAddDropdown('modal-input')" class="mt-1.5 w-full px-2.5 py-1.5 text-[11px] font-semibold border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 rounded-xl flex items-center justify-between gap-1 transition">
+              <span id="modal-input-billingAdd-label" class="truncate">自動転記する内訳を選択</span>
+              <span class="text-[10px] shrink-0">▼</span>
+            </button>
+            <div id="modal-billingAdd-dropdown" class="hidden absolute left-0 mt-1 w-56 bg-white border border-slate-200 rounded-xl shadow-lg p-2 z-30 space-y-1">
+              <label class="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-700 hover:bg-indigo-50 rounded-lg cursor-pointer">
+                <input type="checkbox" class="modal-input-billingAdd-chk rounded text-indigo-600" value="立替高速代(税込)" onchange="handleBillingAddSelectionChange('modal-input')" />
+                <span>立替高速代(税込)</span>
+              </label>
+              <label class="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-700 hover:bg-indigo-50 rounded-lg cursor-pointer">
+                <input type="checkbox" class="modal-input-billingAdd-chk rounded text-indigo-600" value="立替経費(税込)" onchange="handleBillingAddSelectionChange('modal-input')" />
+                <span>立替経費(税込)</span>
+              </label>
+              <label class="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-700 hover:bg-indigo-50 rounded-lg cursor-pointer">
+                <input type="checkbox" class="modal-input-billingAdd-chk rounded text-indigo-600" value="その他支払(税込)" onchange="handleBillingAddSelectionChange('modal-input')" />
+                <span>その他支払(税込)</span>
+              </label>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">支払金額(税込)</label>
@@ -1085,15 +1163,15 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">立替高速代(税込)</label>
-            <input type="number" id="modal-input-expHighway" min="0" step="1" oninput="updateModalLiveSummary()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+            <input type="number" id="modal-input-expHighway" min="0" step="1" oninput="handleModalExpenseInput()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">立替経費(税込)</label>
-            <input type="number" id="modal-input-expExpense" min="0" step="1" oninput="updateModalLiveSummary()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+            <input type="number" id="modal-input-expExpense" min="0" step="1" oninput="handleModalExpenseInput()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">その他支払(税込)</label>
-            <input type="number" id="modal-input-expOther" min="0" step="1" oninput="updateModalLiveSummary()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+            <input type="number" id="modal-input-expOther" min="0" step="1" oninput="handleModalExpenseInput()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
           </div>
         </div>
 
@@ -1240,6 +1318,10 @@
     let records = [];
     let staffList = [];
     let isSyncingSheet = false;
+    let pendingPushToSheet = false;
+    let lastLocalMutationAt = 0;
+    let autoSyncRetryTimer = null;
+    let detectedLegacyGasServer = false;
 
     // =========================================================================
     // 2. 共通ユーティリティ・正規化・計算関数
@@ -1372,7 +1454,9 @@
     }
 
     function calculateRecordFinancials(rec) {
-      const billingIncl = parseAmount(rec.billingExcl);
+      const billingBase = parseAmount(rec.billingExcl);
+      const billingAdd = parseAmount(rec.billingAdd);
+      const billingIncl = billingBase + billingAdd;
       const fee = parseAmount(rec.fee);
       const expRemote = parseAmount(rec.expRemote);
       const expHighway = parseAmount(rec.expHighway);
@@ -1383,7 +1467,9 @@
       const payTotalIncl = fee + expTotal;
 
       return {
-        billingExcl: billingIncl,
+        billingBase,
+        billingAdd,
+        billingExcl: billingBase,
         billingIncl,
         fee,
         expRemote,
@@ -1400,7 +1486,10 @@
       const type = normalizeTypeLabel(r.type ?? r['種別'] ?? r['作業種別'] ?? '');
       const staffName = String(r.staff ?? r['担当者'] ?? '').trim();
 
-      const rawBilling = r.billingExcl ?? r['請求金額(税込)'] ?? r['請求金額（税込）'] ?? r['請求金額(税抜)'] ?? r['請求金額（税抜）'] ?? r['請求金額'];
+      const rawBillingAdd = r.billingAdd ?? r['請求加算金額(税込)'] ?? r['請求加算金額（税込）'] ?? r['請求加算金額(税抜)'] ?? r['請求加算金額（税抜）'] ?? r['請求加算金額'] ?? 0;
+      const billingAdd = parseAmount(rawBillingAdd);
+
+      const rawBilling = r.billingBase ?? r.billingExcl ?? r['請求金額(税込)'] ?? r['請求金額（税込）'] ?? r['請求金額(税抜)'] ?? r['請求金額（税抜）'] ?? r['請求金額'];
       const parsedRawBilling = parseAmount(rawBilling);
       const oldBillingExclByType = { '緊急': 7000, '通常': 5000, '定期点検': 4000 };
 
@@ -1410,8 +1499,17 @@
       } else {
         billingExcl = parsedRawBilling;
       }
+      // 旧データで基本請求額に加算分が合算済みの場合は基本請求額から差し引いて二重計上を防止
+      if (
+        billingAdd > 0 &&
+        r.billingBase === undefined &&
+        Object.prototype.hasOwnProperty.call(DEFAULT_BILLING_BY_TYPE, type) &&
+        billingExcl === DEFAULT_BILLING_BY_TYPE[type] + billingAdd
+      ) {
+        billingExcl = DEFAULT_BILLING_BY_TYPE[type];
+      }
 
-      const rawFee = r.fee ?? r['支払金額(税込)'] ?? r['支払金額（税込）'] ?? r['支払報酬(税込)'] ?? r['支払金額(税抜)'] ?? r['支払金額（税抜）'] ?? r['支払報酬(税抜)'] ?? r['金額(税込)'] ?? r['金額(税抜)'];
+      const rawFee = r.fee ?? r['支払金額(税込)'] ?? r['支払金額（税込）'] ?? r['支払報酬(税込)'] ?? r['支払報酬（税込）'] ?? r['支払金額(税抜)'] ?? r['支払金額（税抜）'] ?? r['支払報酬(税抜)'] ?? r['支払報酬（税抜）'] ?? r['金額(税込)'] ?? r['金額(税抜)'];
       const defaultFeeForRecord = getDefaultFeeForStaffAndType(staffName, type);
       const parsedRawFee = parseAmount(rawFee);
       const oldFeeExclByType = { '緊急': 5000, '通常': 3182, '定期点検': 2000 };
@@ -1427,10 +1525,14 @@
         fee = parsedRawFee;
       }
 
+      // 経費項目はすべてそのままの税込整数値として扱う（税率の掛け算・割り算は一切行わない）
       const expRemote = parseAmount(r.expRemote ?? r['遠方手当(税込)'] ?? r['遠方手当（税込）'] ?? r['遠方手当(税抜)'] ?? r['遠方手当（税抜）'] ?? r['遠方手当'] ?? 0);
-      const expHighway = parseAmount(r.expHighway ?? r['立替高速代(税込)'] ?? r['立替高速代（税込）'] ?? r['立替高速料金(税込)'] ?? r['立替高速料金（税込）'] ?? r['立替高速代(税抜)'] ?? r['立替高速代（税抜）'] ?? r['立替高速代'] ?? r['立替高速料金'] ?? 0);
+      const expHighway = parseAmount(r.expHighway ?? r['立替高速代(税込)'] ?? r['立替高速代（税込）'] ?? r['立替高速料金(税込)'] ?? r['立替高速代(税抜)'] ?? r['立替高速代（税抜）'] ?? r['立替高速料金(税抜)'] ?? r['立替高速代'] ?? r['立替高速料金'] ?? 0);
       const expExpense = parseAmount(r.expExpense ?? r['立替経費(税込)'] ?? r['立替経費（税込）'] ?? r['立替経費(税抜)'] ?? r['立替経費（税抜）'] ?? r['立替経費'] ?? 0);
-      const expOther = parseAmount(r.expOther ?? r['その他支払(税込)'] ?? r['その他支払（税込）'] ?? r['その他支払(税抜)'] ?? r['その他支払（税抜）'] ?? r['その他支払'] ?? 0);
+      let expOther = parseAmount(r.expOther ?? r['その他支払(税込)'] ?? r['その他支払（税込）'] ?? r['その他支払(税抜)'] ?? r['その他支払（税抜）'] ?? r['その他支払'] ?? 0);
+      if ((expHighway > 0 && expOther === expHighway) || (expRemote > 0 && expOther === expRemote) || (fee > 0 && expOther === fee)) {
+        expOther = 0;
+      }
       const address = String(r.address ?? r['住所'] ?? '').trim();
       const rawArea = r.area ?? r['エリア'] ?? '';
       const area = normalizeAreaName(rawArea) || (getPrefectureInfoFromAddress(address)?.area || '');
@@ -1446,6 +1548,19 @@
         ) ?? '';
       }
 
+      const rawBillingAddItems = Array.isArray(r.billingAddItems)
+        ? r.billingAddItems
+        : (typeof r.billingAddItems === 'string' && r.billingAddItems.trim() ? r.billingAddItems.split(',').map(s => s.trim()).filter(Boolean) : []);
+
+      // 特記事項に【請求加算】が重複している場合は最後の1つのみに整理
+      let remarks = String(r.remarks ?? r['特記事項'] ?? r['備考'] ?? '').trim();
+      const addTagMatches = remarks.match(/【請求加算】[^【]*/g);
+      if (addTagMatches && addTagMatches.length > 1) {
+        const lastTag = addTagMatches[addTagMatches.length - 1].trim();
+        const baseText = remarks.replace(/【請求加算】[^【]*/g, '').replace(/\s{2,}/g, ' ').trim();
+        remarks = baseText ? `${baseText} ${lastTag}` : lastTag;
+      }
+
       return {
         _uid: uid,
         id,
@@ -1457,14 +1572,29 @@
         type,
         date: normalizeDateForInput(rawDateCandidate),
         billingExcl,
+        billingAdd,
+        billingAddItems: rawBillingAddItems,
         fee,
         expRemote,
         expHighway,
         expExpense,
         expOther,
-        remarks: String(r.remarks ?? r['特記事項'] ?? r['備考'] ?? '').trim(),
+        remarks,
         updatedAt: String(r.updatedAt ?? r['更新日時'] ?? '').trim()
       };
+    }
+
+    function deduplicateRecordsList(list) {
+      const seenIds = new Set();
+      const result = [];
+      (list || []).forEach((item, idx) => {
+        const norm = normalizeRecordObject(item, idx);
+        const key = norm.id ? `id:${norm.id}` : `uid:${norm._uid}`;
+        if (seenIds.has(key)) return;
+        seenIds.add(key);
+        result.push(norm);
+      });
+      return result;
     }
 
     function normalizeStaffItem(raw) {
@@ -1592,7 +1722,7 @@
         if (rawRec) {
           const parsed = JSON.parse(rawRec);
           if (Array.isArray(parsed)) {
-            records = parsed.map((r, i) => normalizeRecordObject(r, i));
+            records = deduplicateRecordsList(parsed);
           }
         }
       } catch (e) {
@@ -1664,8 +1794,20 @@
 
     function updateSheetStatusDot(connected = null) {
       const dot = document.getElementById('sheet-status-dot');
-      if (!dot) return;
+      const badgeText = document.getElementById('auto-sync-badge-text');
       const url = getSheetUrl();
+      if (badgeText) {
+        if (!url) {
+          badgeText.textContent = '連携URL未設定';
+        } else if (isSyncingSheet) {
+          badgeText.textContent = '自動同期中...';
+        } else if (pendingPushToSheet) {
+          badgeText.textContent = '自動書込待機中...';
+        } else {
+          badgeText.textContent = '自動同期済';
+        }
+      }
+      if (!dot) return;
       if (connected === false || !url) {
         dot.className = 'w-2 h-2 rounded-full bg-rose-400';
       } else if (connected === true) {
@@ -1675,20 +1817,186 @@
       }
     }
 
-    function showSyncFeedback(message, isError = false) {
+    function triggerAutoPush(allowEmptyStaff = false) {
+      lastLocalMutationAt = Date.now();
+      if (!getSheetUrl() || !getAutoSyncEnabled()) return;
+      pendingPushToSheet = true;
+      updateSheetStatusDot();
+      if (!isSyncingSheet) {
+        syncToSpreadsheet(true, allowEmptyStaff);
+      }
+    }
+
+    function showSyncFeedback(message, isError = false, showCopyGasBtn = false) {
       const banner = document.getElementById('sync-feedback-banner');
       const textEl = document.getElementById('sync-feedback-text');
+      const copyBtn = document.getElementById('sync-feedback-copy-gas-btn');
       if (!banner || !textEl) return;
       banner.className = isError
         ? 'rounded-xl border px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-rose-50 border-rose-200 text-rose-800'
         : 'rounded-xl border px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-emerald-50 border-emerald-200 text-emerald-800';
       textEl.textContent = message;
+      if (copyBtn) {
+        copyBtn.classList.toggle('hidden', !showCopyGasBtn);
+      }
       banner.classList.remove('hidden');
     }
 
     // =========================================================================
     // 4. フォーム連動・自動計算・バリデーション
     // =========================================================================
+    const BILLING_ADD_FIELD_MAP = {
+      '立替高速代(税込)': 'expHighway',
+      '立替経費(税込)': 'expExpense',
+      'その他支払(税込)': 'expOther'
+    };
+
+    function getSelectedBillingAddItems(prefix) {
+      return Array.from(document.querySelectorAll(`.${prefix}-billingAdd-chk:checked`)).map(cb => cb.value);
+    }
+
+    function setSelectedBillingAddItems(prefix, items) {
+      const targetSet = new Set(Array.isArray(items) ? items : []);
+      document.querySelectorAll(`.${prefix}-billingAdd-chk`).forEach(cb => {
+        cb.checked = targetSet.has(cb.value);
+      });
+      updateBillingAddDropdownLabel(prefix);
+    }
+
+    function updateBillingAddDropdownLabel(prefix) {
+      const selected = getSelectedBillingAddItems(prefix);
+      const labelEl = document.getElementById(`${prefix}-billingAdd-label`);
+      if (!labelEl) return;
+      if (selected.length === 0) {
+        labelEl.textContent = '自動転記する内訳を選択';
+      } else {
+        labelEl.textContent = selected.map(s => s.replace('(税込)', '')).join('・');
+      }
+    }
+
+    function toggleBillingAddDropdown(prefix) {
+      const dropdownId = prefix === 'input' ? 'input-billingAdd-dropdown' : 'modal-billingAdd-dropdown';
+      const el = document.getElementById(dropdownId);
+      if (!el) return;
+      el.classList.toggle('hidden');
+    }
+
+    function buildBillingAddRemarksNote(prefix, selectedItems, totalAddAmount) {
+      const addAmt = parseAmount(totalAddAmount);
+      if (!selectedItems || selectedItems.length === 0) {
+        return addAmt > 0 ? `【請求加算】${formatYen(addAmt)}` : '';
+      }
+      if (selectedItems.length === 1) {
+        const label = selectedItems[0];
+        return addAmt > 0 ? `【請求加算】${label} ${formatYen(addAmt)}` : `【請求加算】${label}`;
+      }
+      const parts = selectedItems.map(label => {
+        const fieldSuffix = BILLING_ADD_FIELD_MAP[label];
+        const amt = fieldSuffix ? parseAmount(document.getElementById(`${prefix}-${fieldSuffix}`)?.value) : 0;
+        return amt > 0 ? `${label} ${formatYen(amt)}` : label;
+      });
+      const sumSuffix = addAmt > 0 ? `（計 ${formatYen(addAmt)}）` : '';
+      return `【請求加算】${parts.join('・')}${sumSuffix}`;
+    }
+
+    function syncBillingAddRemarksText(prefix, noteText) {
+      const remarksEl = document.getElementById(`${prefix}-remarks`);
+      if (!remarksEl) return;
+      const current = String(remarksEl.value || '').trim();
+      const cleaned = current
+        .replace(/【請求加算】[^【]*/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+      if (!noteText) {
+        remarksEl.value = cleaned;
+      } else {
+        remarksEl.value = cleaned ? `${cleaned} ${noteText}` : noteText;
+      }
+    }
+
+    function handleBillingAddSelectionChange(prefix, syncAmountFromExpenses = true) {
+      const selected = getSelectedBillingAddItems(prefix);
+      updateBillingAddDropdownLabel(prefix);
+
+      const addInputEl = document.getElementById(`${prefix}-billingAdd`);
+      let sum = 0;
+      if (selected.length > 0) {
+        selected.forEach(label => {
+          const fieldSuffix = BILLING_ADD_FIELD_MAP[label];
+          if (fieldSuffix) {
+            sum += parseAmount(document.getElementById(`${prefix}-${fieldSuffix}`)?.value);
+          }
+        });
+        if (syncAmountFromExpenses && addInputEl) {
+          addInputEl.value = sum;
+        }
+      } else if (syncAmountFromExpenses && addInputEl) {
+        addInputEl.value = 0;
+      }
+
+      const finalAddAmt = parseAmount(addInputEl?.value);
+      const noteText = buildBillingAddRemarksNote(prefix, selected, finalAddAmt);
+      syncBillingAddRemarksText(prefix, noteText);
+
+      if (prefix === 'input') {
+        updateFormLiveSummary();
+      } else {
+        updateModalLiveSummary();
+      }
+    }
+
+    function handleBillingAddManualInput(prefix) {
+      const selected = getSelectedBillingAddItems(prefix);
+      const finalAddAmt = parseAmount(document.getElementById(`${prefix}-billingAdd`)?.value);
+      const noteText = buildBillingAddRemarksNote(prefix, selected, finalAddAmt);
+      syncBillingAddRemarksText(prefix, noteText);
+      if (prefix === 'input') {
+        updateFormLiveSummary();
+      } else {
+        updateModalLiveSummary();
+      }
+    }
+
+    function handleFormExpenseInput() {
+      const feeEl = document.getElementById('input-fee');
+      const remoteEl = document.getElementById('input-expRemote');
+      const highwayEl = document.getElementById('input-expHighway');
+      const otherEl = document.getElementById('input-expOther');
+      const feeVal = parseAmount(feeEl?.value);
+      const remoteVal = parseAmount(remoteEl?.value);
+      const highwayVal = parseAmount(highwayEl?.value);
+      const otherVal = parseAmount(otherEl?.value);
+      if (otherEl && otherVal > 0 && (otherVal === highwayVal || otherVal === remoteVal || otherVal === feeVal)) {
+        otherEl.value = 0;
+      }
+      const selected = getSelectedBillingAddItems('input');
+      if (selected.length > 0) {
+        handleBillingAddSelectionChange('input', true);
+      } else {
+        updateFormLiveSummary();
+      }
+    }
+
+    function handleModalExpenseInput() {
+      const feeEl = document.getElementById('modal-input-fee');
+      const remoteEl = document.getElementById('modal-input-expRemote');
+      const highwayEl = document.getElementById('modal-input-expHighway');
+      const otherEl = document.getElementById('modal-input-expOther');
+      const feeVal = parseAmount(feeEl?.value);
+      const remoteVal = parseAmount(remoteEl?.value);
+      const highwayVal = parseAmount(highwayEl?.value);
+      const otherVal = parseAmount(otherEl?.value);
+      if (otherEl && otherVal > 0 && (otherVal === highwayVal || otherVal === remoteVal || otherVal === feeVal)) {
+        otherEl.value = 0;
+      }
+      const selected = getSelectedBillingAddItems('modal-input');
+      if (selected.length > 0) {
+        handleBillingAddSelectionChange('modal-input', true);
+      } else {
+        updateModalLiveSummary();
+      }
+    }
+
     function syncDatePlaceholderState(inputId) {
       const input = document.getElementById(inputId);
       const placeholder = document.getElementById(inputId + '-placeholder');
@@ -1847,6 +2155,7 @@
     function updateFormLiveSummary() {
       const calc = calculateRecordFinancials({
         billingExcl: document.getElementById('input-billingExcl')?.value,
+        billingAdd: document.getElementById('input-billingAdd')?.value,
         fee: document.getElementById('input-fee')?.value,
         expRemote: document.getElementById('input-expRemote')?.value,
         expHighway: document.getElementById('input-expHighway')?.value,
@@ -1898,6 +2207,8 @@
         type: finalType,
         date,
         billingExcl: document.getElementById('input-billingExcl')?.value,
+        billingAdd: document.getElementById('input-billingAdd')?.value,
+        billingAddItems: getSelectedBillingAddItems('input'),
         fee: document.getElementById('input-fee')?.value,
         expRemote: document.getElementById('input-expRemote')?.value,
         expHighway: document.getElementById('input-expHighway')?.value,
@@ -1914,9 +2225,7 @@
       saveRecords();
       resetRecordForm();
       renderRecords();
-      if (getAutoSyncEnabled()) {
-        syncToSpreadsheet(true);
-      }
+      triggerAutoPush();
     }
 
     function resetRecordForm() {
@@ -1946,7 +2255,7 @@
       }
       updateFormStaffDropdownByArea();
 
-      ['input-billingExcl', 'input-fee', 'input-expRemote', 'input-expHighway', 'input-expExpense', 'input-expOther'].forEach(id => {
+      ['input-billingExcl', 'input-billingAdd', 'input-fee', 'input-expRemote', 'input-expHighway', 'input-expExpense', 'input-expOther'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
           el.value = 0;
@@ -1954,6 +2263,9 @@
           el.classList.remove('bg-slate-100', 'text-slate-600');
         }
       });
+
+      setSelectedBillingAddItems('input', []);
+      document.getElementById('input-billingAdd-dropdown')?.classList.add('hidden');
 
       const billingBadge = document.getElementById('billing-lock-badge');
       const feeBadge = document.getElementById('fee-lock-badge');
@@ -2064,6 +2376,17 @@
       syncDatePlaceholderState('modal-input-date');
 
       document.getElementById('modal-input-billingExcl').value = parseAmount(rec.billingExcl);
+      document.getElementById('modal-input-billingAdd').value = parseAmount(rec.billingAdd);
+      let restoredItems = Array.isArray(rec.billingAddItems) ? [...rec.billingAddItems] : [];
+      if (restoredItems.length === 0 && rec.remarks && rec.remarks.includes('【請求加算】')) {
+        Object.keys(BILLING_ADD_FIELD_MAP).forEach(label => {
+          if (rec.remarks.includes(label) || rec.remarks.includes(label.replace('(税込)', ''))) {
+            restoredItems.push(label);
+          }
+        });
+      }
+      setSelectedBillingAddItems('modal-input', restoredItems);
+      document.getElementById('modal-billingAdd-dropdown')?.classList.add('hidden');
       document.getElementById('modal-input-fee').value = parseAmount(rec.fee);
       document.getElementById('modal-input-expRemote').value = parseAmount(rec.expRemote);
       document.getElementById('modal-input-expHighway').value = parseAmount(rec.expHighway);
@@ -2160,6 +2483,7 @@
     function updateModalLiveSummary() {
       const calc = calculateRecordFinancials({
         billingExcl: document.getElementById('modal-input-billingExcl')?.value,
+        billingAdd: document.getElementById('modal-input-billingAdd')?.value,
         fee: document.getElementById('modal-input-fee')?.value,
         expRemote: document.getElementById('modal-input-expRemote')?.value,
         expHighway: document.getElementById('modal-input-expHighway')?.value,
@@ -2213,6 +2537,8 @@
         type: finalType,
         date,
         billingExcl: document.getElementById('modal-input-billingExcl')?.value,
+        billingAdd: document.getElementById('modal-input-billingAdd')?.value,
+        billingAddItems: getSelectedBillingAddItems('modal-input'),
         fee: document.getElementById('modal-input-fee')?.value,
         expRemote: document.getElementById('modal-input-expRemote')?.value,
         expHighway: document.getElementById('modal-input-expHighway')?.value,
@@ -2230,9 +2556,7 @@
       if (!document.getElementById('view-dashboard')?.classList.contains('hidden')) renderDashboard();
       showToast('実績の変更を保存しました', 'success');
 
-      if (getAutoSyncEnabled()) {
-        syncToSpreadsheet(true);
-      }
+      triggerAutoPush();
     }
 
     function deleteRecord(uid) {
@@ -2284,9 +2608,7 @@
         if (!document.getElementById('view-dashboard')?.classList.contains('hidden')) renderDashboard();
         showToast('実績データを削除しました', 'success');
 
-        if (getAutoSyncEnabled()) {
-          syncToSpreadsheet(true);
-        }
+        triggerAutoPush();
       }
     }
 
@@ -2404,7 +2726,7 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="10" class="px-4 py-10 text-center text-slate-400">
+            <td colspan="11" class="px-4 py-10 text-center text-slate-400">
               該当する実績データがありません
             </td>
           </tr>
@@ -2448,7 +2770,11 @@
               </span>
             </td>
             <td class="px-3 py-3 text-right whitespace-nowrap align-top font-bold text-indigo-700">
-              ${formatYen(c.billingIncl)}
+              <div>${formatYen(c.billingBase)}</div>
+              ${c.billingAdd > 0 ? `<div class="text-[10px] font-normal text-indigo-500 mt-0.5">計:${formatYen(c.billingIncl)}</div>` : ''}
+            </td>
+            <td class="px-3 py-3 text-right whitespace-nowrap align-top font-semibold ${c.billingAdd > 0 ? 'text-indigo-600' : 'text-slate-400'}">
+              ${formatYen(c.billingAdd)}
             </td>
             <td class="px-3 py-3 text-right whitespace-nowrap align-top font-semibold text-slate-800">
               ${formatYen(c.fee)}
@@ -2533,7 +2859,8 @@
 
       const headers = [
         '実施日', 'PCJNo.', 'ロッカー名', '住所', 'エリア', '担当者', '種別',
-        '請求金額(税込)', '支払報酬(税込)', '遠方手当(税込)', '立替高速代(税込)',
+        '基本請求金額(税込)', '請求加算金額(税込)', '請求金額合計(税込)',
+        '支払報酬(税込)', '遠方手当(税込)', '立替高速代(税込)',
         '立替経費(税込)', 'その他支払(税込)', '支払経費合計(税込)', '支払総額(税込)', '特記事項'
       ];
 
@@ -2548,6 +2875,8 @@
           r.area || '',
           r.staff || '',
           r.type || '',
+          c.billingBase,
+          c.billingAdd,
           c.billingIncl,
           c.fee,
           c.expRemote,
@@ -2580,13 +2909,15 @@
       if (!banner || !textEl) return;
 
       const dupCount = records.filter(r => {
+        const fe = parseAmount(r.fee);
+        const rm = parseAmount(r.expRemote);
         const hw = parseAmount(r.expHighway);
         const ot = parseAmount(r.expOther);
-        return hw > 0 && ot === hw;
+        return ot > 0 && (ot === hw || ot === rm || ot === fe);
       }).length;
 
       if (dupCount > 0) {
-        textEl.textContent = `⚠️ 「立替高速代(税込)」と同じ金額が「その他支払(税込)」に二重計上されているデータが ${dupCount}件 あります。`;
+        textEl.textContent = `⚠️ 「支払金額(税込)」「立替高速代(税込)」「遠方手当(税込)」と同じ金額が「その他支払(税込)」に二重計上されているデータが ${dupCount}件 あります。`;
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
@@ -2596,9 +2927,11 @@
     async function fixDuplicateHighwayInOtherExpense() {
       let fixedCount = 0;
       records = records.map(r => {
+        const fe = parseAmount(r.fee);
+        const rm = parseAmount(r.expRemote);
         const hw = parseAmount(r.expHighway);
         const ot = parseAmount(r.expOther);
-        if (hw > 0 && ot === hw) {
+        if (ot > 0 && (ot === hw || ot === rm || ot === fe)) {
           fixedCount++;
           return {
             ...r,
@@ -2621,9 +2954,7 @@
       if (!document.getElementById('view-dashboard')?.classList.contains('hidden')) renderDashboard();
 
       showToast(`${fixedCount}件の「その他支払(税込)」の重複金額を0円に修正しました`, 'success');
-      if (getSheetUrl()) {
-        await syncToSpreadsheet(false);
-      }
+      triggerAutoPush();
     }
 
     // =========================================================================
@@ -2753,9 +3084,7 @@
       renderStaffGroupedList();
       resetStaffForm();
 
-      if (getAutoSyncEnabled()) {
-        syncToSpreadsheet(true);
-      }
+      triggerAutoPush();
     }
 
     function editStaffItem(index) {
@@ -2779,9 +3108,7 @@
       resetStaffForm();
       showToast(`担当者「${removed[0]?.name || ''}」を削除しました`, 'info');
 
-      if (getAutoSyncEnabled()) {
-        syncToSpreadsheet(true, staffList.length === 0);
-      }
+      triggerAutoPush(staffList.length === 0);
     }
 
     function resetStaffForm() {
@@ -2917,9 +3244,7 @@
       saveStaff();
       refreshStaffSelectors();
       showToast(`「${staffName}」の振込先口座をマスタへ保存しました`, 'success');
-      if (getAutoSyncEnabled()) {
-        syncToSpreadsheet(true);
-      }
+      triggerAutoPush();
     }
 
     function getStatementTargetRecords() {
@@ -3158,9 +3483,7 @@
       renderRecords();
       renderStatement();
       showToast('明細行を更新しました', 'success');
-      if (getAutoSyncEnabled()) {
-        syncToSpreadsheet(true);
-      }
+      triggerAutoPush();
     }
 
     // =========================================================================
@@ -3397,31 +3720,88 @@
     // =========================================================================
     // 10. Googleスプレッドシート双方向連携
     // =========================================================================
+    function fetchViaJsonpFallback(url, timeoutMs = 8000) {
+      return new Promise((resolve, reject) => {
+        const cbName = `__pudoGasCb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const sep = url.includes('?') ? '&' : '?';
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          if (settled) return;
+          settled = true;
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('JSONPタイムアウト'));
+        }, timeoutMs);
+
+        window[cbName] = (payload) => {
+          clearTimeout(timer);
+          cleanup();
+          resolve(payload);
+        };
+
+        script.onerror = () => {
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error('JSONP通信エラー'));
+        };
+
+        script.src = `${url}${sep}action=read&callback=${encodeURIComponent(cbName)}&_ts=${Date.now()}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function requestGasRead(url) {
+      const sep = url.includes('?') ? '&' : '?';
+      try {
+        const res = await fetch(`${url}${sep}action=read&_ts=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+        const text = await res.text();
+        try {
+          return JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error('GASの応答がJSON形式ではありません（アクセス権限「全員」をご確認ください）');
+        }
+      } catch (fetchErr) {
+        try {
+          return await fetchViaJsonpFallback(url);
+        } catch (jsonpErr) {
+          const msg = String(fetchErr && fetchErr.message || '');
+          if (msg.includes('JSON形式')) throw fetchErr;
+          throw new Error('スプレッドシートに接続できませんでした（通信環境またはGASの公開設定「全員」・プレビュー制限をご確認ください）');
+        }
+      }
+    }
+
     async function syncFromSpreadsheet(silent = false) {
       const url = getSheetUrl();
       if (!url) {
         if (!silent) showToast('スプレッドシート連携URLが未設定です', 'error');
         return;
       }
+      // 未送信のローカル変更がある場合は、古いシートデータで上書きしないよう先に書込を優先する
+      if (pendingPushToSheet || (silent && Date.now() - lastLocalMutationAt < 5000)) {
+        if (!isSyncingSheet && pendingPushToSheet) {
+          await syncToSpreadsheet(true);
+        }
+        return;
+      }
       if (isSyncingSheet) return;
       isSyncingSheet = true;
+      updateSheetStatusDot();
 
       const pullBtn = document.getElementById('btn-manual-pull');
       if (pullBtn) pullBtn.disabled = true;
 
       try {
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}action=read&_ts=${Date.now()}`, {
-          method: 'GET',
-          redirect: 'follow'
-        });
-        const text = await res.text();
-        let data;
-        try {
-          data = JSON.parse(text);
-        } catch (parseErr) {
-          throw new Error('GASの応答がJSON形式ではありません（アクセス権限「全員」をご確認ください）');
-        }
+        const data = await requestGasRead(url);
 
         if (data && data.status === 'error') {
           throw new Error(data.message || 'GAS側エラー');
@@ -3429,41 +3809,56 @@
 
         const sheetRecords = Array.isArray(data?.records) ? data.records : (Array.isArray(data) ? data : []);
         const sheetStaff = Array.isArray(data?.staff) ? data.staff : [];
-        const isLatestGas = data && data.gasVersion === '2026-12-09-tax-incl-v2';
+        const localById = new Map(records.map(r => [String(r.id || '').trim(), r]));
 
-        if (!isLatestGas && records.length > 0) {
-          updateSheetStatusDot(true);
-          showSyncFeedback('⚠️ スプレッドシート側のGAS（コード.gs）が旧バージョンのため、列ズレ・二重課税データによる上書きをブロックしました。「📊 スプレッドシート連携」＞「📋 GASコードをコピー」から新バージョンでデプロイしてください。', true);
-          if (!silent) {
-            showToast('スプレッドシート側のGASを新バージョンでデプロイしてください', 'error');
-          }
+        const gasVer = String(data?.gasVersion || '');
+        const hasAnyTaxExclSheetRow = sheetRecords.some(r =>
+          r && (
+            r['請求金額(税抜)'] !== undefined || r['請求金額（税抜）'] !== undefined ||
+            r['支払報酬(税抜)'] !== undefined || r['支払報酬（税抜）'] !== undefined ||
+            r['支払金額(税抜)'] !== undefined || r['支払金額（税抜）'] !== undefined ||
+            r['その他支払(税抜)'] !== undefined || r['その他支払（税抜）'] !== undefined
+          )
+        );
+        const isCurrentTaxInclGas = gasVer === '2026-12-10-tax-incl-v3';
+        detectedLegacyGasServer = Boolean(!isCurrentTaxInclGas && (hasAnyTaxExclSheetRow || sheetRecords.length > 0));
+
+        // バックグラウンド自動読込時にスプレッドシート側が旧GASのままでローカルに既存データがある場合は、破損シートデータでの上書きを防止
+        if (silent && detectedLegacyGasServer && records.length > 0) {
+          showSyncFeedback('⚠️ スプレッドシート側のGAS（コード.gs）が旧バージョンのため、シートからの自動上書きを停止しています。「📋 最新GASコードをコピー」から新バージョンでデプロイすると完全同期されます。', true, true);
           return;
         }
 
-        let hadLegacyTaxExcl = false;
         records = sortRecordsList(
-          sheetRecords
-            .filter(r => {
-              const idStr = String(r.id ?? r['ID'] ?? '').trim();
-              const typeStr = String(r.type ?? r['種別'] ?? '').trim();
-              const lockerStr = String(r.lockerName ?? r['ロッカー名'] ?? '').trim();
-              return idStr !== '合計' && typeStr !== '合計' && lockerStr !== '合計';
-            })
-            .map((r, i) => {
-              const normalized = normalizeRecordObject(r, i);
-              const keys = Object.keys(r || {});
-              if (keys.some(k => k.includes('税抜'))) {
-                hadLegacyTaxExcl = true;
-              }
-              const rawBilling = parseAmount(r.billingExcl ?? r['請求金額(税込)'] ?? r['請求金額（税込）'] ?? r['請求金額(税抜)'] ?? r['請求金額'] ?? 0);
-              const rawFee = parseAmount(r.fee ?? r['支払金額(税込)'] ?? r['支払金額（税込）'] ?? r['支払報酬(税込)'] ?? r['支払金額(税抜)'] ?? r['支払報酬(税抜)'] ?? r['金額(税込)'] ?? 0);
-              if ((rawBilling > 0 && rawBilling !== normalized.billingExcl) || (rawFee > 0 && rawFee !== normalized.fee)) {
-                hadLegacyTaxExcl = true;
-              }
-              return normalized;
-            })
+          deduplicateRecordsList(
+            sheetRecords
+              .filter(r => {
+                if (!r || typeof r !== 'object') return false;
+                const idStr = String(r.id ?? r['ID'] ?? '').trim();
+                const typeStr = String(r.type ?? r['種別'] ?? '').trim();
+                const lockerStr = String(r.lockerName ?? r['ロッカー名'] ?? '').trim();
+                return idStr !== '合計' && typeStr !== '合計' && lockerStr !== '合計';
+              })
+              .map((r, i) => {
+                const hasSheetBillingAdd = r.billingAdd !== undefined || r['請求加算金額(税込)'] !== undefined || r['請求加算金額（税込）'] !== undefined || r['請求加算金額(税抜)'] !== undefined || r['請求加算金額（税抜）'] !== undefined || r['請求加算金額'] !== undefined;
+                const recId = String(r.id ?? r['ID'] ?? '').trim();
+                const localPrev = recId ? localById.get(recId) : null;
+                if (!hasSheetBillingAdd && localPrev && parseAmount(localPrev.billingAdd) > 0) {
+                  return {
+                    ...r,
+                    billingAdd: localPrev.billingAdd,
+                    billingAddItems: localPrev.billingAddItems || []
+                  };
+                }
+                return r;
+              })
+          )
         );
         saveRecords();
+
+        if (detectedLegacyGasServer) {
+          showSyncFeedback('⚠️ スプレッドシート側のGAS（コード.gs）が旧バージョンのため、列見出しが(税抜)や旧列のままになっています。「📋 最新GASコードをコピー」からスプレッドシートの Apps Script に貼り付けて「新バージョン」でデプロイしてください。', true, true);
+        }
 
         if (sheetStaff.length > 0) {
           staffList = mergeStaffLists(sheetStaff, []);
@@ -3475,10 +3870,6 @@
           }
         }
 
-        if (hadLegacyTaxExcl && getAutoSyncEnabled()) {
-          setTimeout(() => syncToSpreadsheet(true, false), 400);
-        }
-
         refreshStaffSelectors();
         renderRecords();
         if (!document.getElementById('view-statement')?.classList.contains('hidden')) renderStatement();
@@ -3486,19 +3877,25 @@
 
         updateSheetStatusDot(true);
         if (!silent) {
-          showSyncFeedback(`シートから最新データを読み込みました（実績 ${records.length}件 / 担当者 ${staffList.length}名）`);
+          if (!detectedLegacyGasServer) {
+            showSyncFeedback(`スプレッドシートから読み込みました（実績 ${records.length}件 / 担当者 ${staffList.length}名）`);
+          }
           showToast(`シートから ${records.length}件 を読み込みました`, 'success');
         }
       } catch (err) {
-        console.error('シート読込エラー', err);
         updateSheetStatusDot(false);
         if (!silent) {
+          console.warn('シート読込エラー:', err.message);
           showSyncFeedback(`シート読込エラー: ${err.message}`, true);
           showToast(`読込エラー: ${err.message}`, 'error');
         }
       } finally {
         isSyncingSheet = false;
         if (pullBtn) pullBtn.disabled = false;
+        updateSheetStatusDot();
+        if (pendingPushToSheet && getSheetUrl()) {
+          setTimeout(() => syncToSpreadsheet(true), 200);
+        }
       }
     }
 
@@ -3508,88 +3905,134 @@
         if (!silent) showToast('スプレッドシート連携URLが未設定です', 'error');
         return;
       }
-      if (isSyncingSheet) return;
+      if (isSyncingSheet) {
+        pendingPushToSheet = true;
+        updateSheetStatusDot();
+        return;
+      }
       isSyncingSheet = true;
+      pendingPushToSheet = false;
+      updateSheetStatusDot();
 
       const pushBtn = document.getElementById('btn-manual-push');
       if (pushBtn) pushBtn.disabled = true;
 
       try {
-        records = sortRecordsList(records);
+        if (!allowEmptyStaff && staffList.length === 0 && records.length > 0) {
+          recoverStaffFromRecords(true);
+        }
+
+        records = sortRecordsList(deduplicateRecordsList(records));
+        saveRecords();
+
         const exportRecords = records.map(r => {
           const c = calculateRecordFinancials(r);
           return {
-            id: r.id || '',
-            date: r.date || '',
-            pcjNo: r.pcjNo || '',
-            lockerName: r.lockerName || '',
-            address: r.address || '',
-            area: r.area || '',
-            staff: r.staff || '',
-            type: r.type || '',
-            billingExcl: c.billingIncl,
+            id: r.id,
+            date: r.date,
+            pcjNo: r.pcjNo,
+            lockerName: r.lockerName,
+            address: r.address,
+            area: r.area,
+            staff: r.staff,
+            type: r.type,
+            billingBase: c.billingBase,
+            billingExcl: c.billingBase,
+            billingAdd: c.billingAdd,
+            billingAddItems: Array.isArray(r.billingAddItems) ? r.billingAddItems.join(',') : '',
             billingIncl: c.billingIncl,
             fee: c.fee,
             expRemote: c.expRemote,
             expHighway: c.expHighway,
             expExpense: c.expExpense,
             expOther: c.expOther,
-            expTotal: c.expTotal,
-            payTotalIncl: c.payTotalIncl,
-            remarks: r.remarks || '',
-            updatedAt: r.updatedAt || ''
+            remarks: r.remarks,
+            updatedAt: r.updatedAt
           };
         });
 
-        if (staffList.length === 0 && records.length > 0 && !allowEmptyStaff) {
-          recoverStaffFromRecords(true);
-        }
-
-        const payload = {
-          action: 'sync',
-          records: exportRecords,
-          staff: staffList
-        };
-
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload),
-          redirect: 'follow'
+        const sortedStaffForSheet = [...staffList].sort((a, b) => {
+          const ia = AREAS.indexOf(normalizeAreaName(a.area));
+          const ib = AREAS.indexOf(normalizeAreaName(b.area));
+          if (ia !== ib) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+          return String(a.name || '').localeCompare(String(b.name || ''), 'ja');
         });
 
-        const text = await res.text();
-        let data;
+        const payloadBody = JSON.stringify({
+          action: 'sync',
+          records: exportRecords,
+          staff: sortedStaffForSheet
+        });
+
+        let sentViaNoCors = false;
         try {
-          data = JSON.parse(text);
-        } catch (e) {
-          throw new Error('GASからの応答が不正です');
-        }
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: payloadBody,
+            redirect: 'follow'
+          });
 
-        if (data && data.status === 'error') {
-          throw new Error(data.message || '書き込みエラー');
-        }
-
-        updateSheetStatusDot(true);
-        if (data && data.gasVersion !== '2026-12-09-tax-incl-v2') {
-          showSyncFeedback('⚠️ スプレッドシート側のGAS（コード.gs）が旧バージョンのため、正しい税込列・計算式で上書きされていません。「📊 スプレッドシート連携」＞「📋 GASコードをコピー」から新バージョンでデプロイしてください。', true);
-          if (!silent) {
-            showToast('スプレッドシート側のGAS更新（新バージョンでデプロイ）が必要です', 'error');
+          const text = await res.text();
+          let data;
+          try {
+            data = JSON.parse(text);
+          } catch (parseErr) {
+            throw new Error('GASの応答がJSON形式ではありません');
           }
-        } else if (!silent) {
-          showSyncFeedback(`スプレッドシートへ書き込みました（実績 ${exportRecords.length}件 / 担当者 ${staffList.length}名）`);
+
+          if (data && data.status === 'error') {
+            throw new Error(data.message || 'GAS側エラー');
+          }
+          detectedLegacyGasServer = String(data?.gasVersion || '') !== '2026-12-10-tax-incl-v3';
+        } catch (postErr) {
+          if (String(postErr && postErr.message || '').includes('GAS側エラー') || String(postErr && postErr.message || '').includes('JSON形式')) {
+            throw postErr;
+          }
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: payloadBody
+          });
+          sentViaNoCors = true;
+        }
+
+        if (autoSyncRetryTimer) {
+          clearTimeout(autoSyncRetryTimer);
+          autoSyncRetryTimer = null;
+        }
+        updateSheetStatusDot(true);
+        if (!silent) {
+          const suffix = sentViaNoCors ? '（送信完了）' : '';
+          if (detectedLegacyGasServer) {
+            showSyncFeedback(`税込データを送信しました（実績 ${exportRecords.length}件）。※シート見出し・列構成も「すべて(税込)」に揃えるには「📋 最新GASコードをコピー」からGASを新バージョンで更新してください。`, true, true);
+          } else {
+            showSyncFeedback(`スプレッドシートへ書き込みました（実績 ${exportRecords.length}件 / 担当者 ${sortedStaffForSheet.length}名）${suffix}`);
+          }
           showToast(`シートへ ${exportRecords.length}件 を書き込みました`, 'success');
         }
       } catch (err) {
-        console.error('シート書込エラー', err);
+        pendingPushToSheet = true;
         updateSheetStatusDot(false);
+        if (autoSyncRetryTimer) clearTimeout(autoSyncRetryTimer);
+        autoSyncRetryTimer = setTimeout(() => {
+          if (pendingPushToSheet && getSheetUrl()) {
+            syncToSpreadsheet(true, allowEmptyStaff);
+          }
+        }, 5000);
         if (!silent) {
+          console.warn('シート書込エラー:', err.message);
           showSyncFeedback(`シート書込エラー: ${err.message}`, true);
           showToast(`書込エラー: ${err.message}`, 'error');
         }
       } finally {
         isSyncingSheet = false;
         if (pushBtn) pushBtn.disabled = false;
+        updateSheetStatusDot();
+        if (pendingPushToSheet && !autoSyncRetryTimer && getSheetUrl()) {
+          setTimeout(() => syncToSpreadsheet(true, allowEmptyStaff), 200);
+        }
       }
     }
 
@@ -3640,27 +4083,15 @@
       }
 
       try {
-        const sep = urlVal.includes('?') ? '&' : '?';
-        const res = await fetch(`${urlVal}${sep}action=read&_ts=${Date.now()}`, {
-          method: 'GET',
-          redirect: 'follow'
-        });
-        const text = await res.text();
-        const data = JSON.parse(text);
+        const data = await requestGasRead(urlVal);
         if (data && data.status === 'error') {
           throw new Error(data.message || 'GASエラー');
         }
         const recCount = Array.isArray(data?.records) ? data.records.length : 0;
         const staffCount = Array.isArray(data?.staff) ? data.staff.length : 0;
-        const isLatest = data && data.gasVersion === '2026-12-09-tax-incl-v2';
         if (resBox) {
-          if (isLatest) {
-            resBox.className = 'mt-2 p-3 rounded-xl text-xs border bg-emerald-50 border-emerald-200 text-emerald-800';
-            resBox.textContent = `✅ 接続成功（最新GAS対応済み）！スプレッドシート上の実績 ${recCount}件 / 担当者 ${staffCount}名 を確認しました。`;
-          } else {
-            resBox.className = 'mt-2 p-3 rounded-xl text-xs border bg-amber-50 border-amber-300 text-amber-900';
-            resBox.textContent = `⚠️ 接続できましたが、スプレッドシート側のGASが旧バージョンです。下の「📋 GASコードをコピー」から貼り付けて「新バージョン」でデプロイしてください。`;
-          }
+          resBox.className = 'mt-2 p-3 rounded-xl text-xs border bg-emerald-50 border-emerald-200 text-emerald-800';
+          resBox.textContent = `✅ 接続成功！スプレッドシート上の実績 ${recCount}件 / 担当者 ${staffCount}名 を確認しました。`;
         }
         updateSheetStatusDot(true);
       } catch (err) {
@@ -3710,13 +4141,25 @@ function handleRequest(e, body) {
 
     var recHeaders = [
       'ID', '実施日', 'PCJNo.', 'ロッカー名', '住所', 'エリア', '担当者', '種別',
-      '請求金額(税込)', '支払報酬(税込)', '遠方手当(税込)', '立替高速代(税込)',
-      '立替経費(税込)', 'その他支払(税込)', '支払経費合計(税込)', '支払総額(税込)',
+      '請求金額(税込)', '請求加算金額(税込)', '請求合計(税込)',
+      '支払金額(税込)', '遠方手当(税込)', '立替高速代(税込)',
+      '立替経費(税込)', 'その他支払(税込)', '経費合計(税込)', '支払合計(税込)',
       '特記事項', '更新日時'
     ];
     var staffHeaders = ['担当エリア', '担当者名', '振込先口座'];
 
     var action = (body && body.action) || (e && e.parameter && e.parameter.action) || 'read';
+    var callback = e && e.parameter && e.parameter.callback;
+
+    var makeResponse = function(obj) {
+      var json = JSON.stringify(obj);
+      if (callback) {
+        return ContentService.createTextOutput(callback + '(' + json + ');')
+          .setMimeType(ContentService.MimeType.JAVASCRIPT);
+      }
+      return ContentService.createTextOutput(json)
+        .setMimeType(ContentService.MimeType.JSON);
+    };
 
     if (action === 'sync' && body) {
       var recs = Array.isArray(body.records) ? body.records : [];
@@ -3728,33 +4171,49 @@ function handleRequest(e, body) {
         var n = Number(cleaned);
         return isFinite(n) ? Math.round(n) : 0;
       };
+
       recSheet.clear();
+      recSheet.clearConditionalFormatRules();
       if (recSheet.getMaxColumns() > recHeaders.length) {
         recSheet.deleteColumns(recHeaders.length + 1, recSheet.getMaxColumns() - recHeaders.length);
       }
       recSheet.getRange(1, 1, 1, recHeaders.length).setValues([recHeaders]);
       recSheet.getRange(1, 1, 1, recHeaders.length).setFontWeight('bold').setBackground('#f1f5f9');
+
       if (recs.length > 0) {
         var rows = recs.map(function(r, idx) {
           var rowNum = idx + 2;
-          var billingTaxIncl = toTaxInclInt(r.billingIncl !== undefined ? r.billingIncl : (r['請求金額(税込)'] !== undefined ? r['請求金額(税込)'] : r.billingExcl));
-          var feeTaxIncl = toTaxInclInt(r.fee !== undefined ? r.fee : (r['支払報酬(税込)'] !== undefined ? r['支払報酬(税込)'] : r['支払金額(税込)']));
+          var billingBaseTaxIncl = toTaxInclInt(r.billingBase !== undefined ? r.billingBase : (r.billingExcl !== undefined ? r.billingExcl : r['請求金額(税込)']));
+          var billingAddTaxIncl = toTaxInclInt(r.billingAdd !== undefined ? r.billingAdd : r['請求加算金額(税込)']);
+          var feeTaxIncl = toTaxInclInt(r.fee !== undefined ? r.fee : r['支払金額(税込)']);
           var remoteTaxIncl = toTaxInclInt(r.expRemote !== undefined ? r.expRemote : r['遠方手当(税込)']);
           var highwayTaxIncl = toTaxInclInt(r.expHighway !== undefined ? r.expHighway : r['立替高速代(税込)']);
           var expenseTaxIncl = toTaxInclInt(r.expExpense !== undefined ? r.expExpense : r['立替経費(税込)']);
           var otherTaxIncl = toTaxInclInt(r.expOther !== undefined ? r.expOther : r['その他支払(税込)']);
+          if (otherTaxIncl > 0 && (otherTaxIncl === highwayTaxIncl || otherTaxIncl === remoteTaxIncl || otherTaxIncl === feeTaxIncl)) {
+            otherTaxIncl = 0;
+          }
           return [
-            r.id || '', r.date || '', r.pcjNo || '', r.lockerName || '', r.address || '',
-            r.area || '', r.staff || '', r.type || '',
-            billingTaxIncl,
+            r.id || '',
+            r.date || '',
+            r.pcjNo || '',
+            r.lockerName || '',
+            r.address || '',
+            r.area || '',
+            r.staff || '',
+            r.type || '',
+            billingBaseTaxIncl,
+            billingAddTaxIncl,
+            '=I' + rowNum + '+J' + rowNum,
             feeTaxIncl,
             remoteTaxIncl,
             highwayTaxIncl,
             expenseTaxIncl,
             otherTaxIncl,
-            '=SUM(K' + rowNum + ':N' + rowNum + ')',
-            '=J' + rowNum + '+O' + rowNum,
-            r.remarks || '', r.updatedAt || ''
+            '=SUM(M' + rowNum + ':P' + rowNum + ')',
+            '=L' + rowNum + '+Q' + rowNum,
+            r.remarks || '',
+            r.updatedAt || ''
           ];
         });
         recSheet.getRange(2, 1, rows.length, recHeaders.length).setValues(rows);
@@ -3771,18 +4230,34 @@ function handleRequest(e, body) {
           '=SUM(N2:N' + lastDataRow + ')',
           '=SUM(O2:O' + lastDataRow + ')',
           '=SUM(P2:P' + lastDataRow + ')',
+          '=SUM(Q2:Q' + lastDataRow + ')',
+          '=SUM(R2:R' + lastDataRow + ')',
           '', ''
         ];
         recSheet.getRange(totalRowNum, 1, 1, recHeaders.length).setValues([totalRow]);
         recSheet.getRange(totalRowNum, 1, 1, recHeaders.length).setFontWeight('bold').setBackground('#e2e8f0');
-        recSheet.getRange(2, 9, rows.length + 1, 8).setNumberFormat('¥#,##0');
+        recSheet.getRange(2, 9, rows.length + 1, 10).setNumberFormat('¥#,##0');
+
+        // 種別「緊急」を赤く強調表示
+        var typeRange = recSheet.getRange(2, 8, rows.length, 1);
+        var urgentRule = SpreadsheetApp.newConditionalFormatRule()
+          .whenTextEqualTo('緊急')
+          .setBackground('#fee2e2')
+          .setFontColor('#b91c1c')
+          .setBold(true)
+          .setRanges([typeRange])
+          .build();
+        recSheet.setConditionalFormatRules([urgentRule]);
       }
 
       var staffs = Array.isArray(body.staff) ? body.staff : [];
-      staffSheet.clear();
-      staffSheet.getRange(1, 1, 1, staffHeaders.length).setValues([staffHeaders]);
-      staffSheet.getRange(1, 1, 1, staffHeaders.length).setFontWeight('bold').setBackground('#f1f5f9');
       if (staffs.length > 0) {
+        staffSheet.clear();
+        if (staffSheet.getMaxColumns() > staffHeaders.length) {
+          staffSheet.deleteColumns(staffHeaders.length + 1, staffSheet.getMaxColumns() - staffHeaders.length);
+        }
+        staffSheet.getRange(1, 1, 1, staffHeaders.length).setValues([staffHeaders]);
+        staffSheet.getRange(1, 1, 1, staffHeaders.length).setFontWeight('bold').setBackground('#f1f5f9');
         var sRows = staffs.map(function(s) {
           return [s.area || '', s.name || '', s.bank || ''];
         });
@@ -3790,11 +4265,11 @@ function handleRequest(e, body) {
       }
 
       SpreadsheetApp.flush();
-      return ContentService.createTextOutput(JSON.stringify({
+      return makeResponse({
         status: 'ok',
-        gasVersion: '2026-12-09-tax-incl-v2',
+        gasVersion: '2026-12-10-tax-incl-v3',
         count: recs.length
-      })).setMimeType(ContentService.MimeType.JSON);
+      });
     }
 
     var recValues = recSheet.getDataRange().getValues();
@@ -3835,12 +4310,12 @@ function handleRequest(e, body) {
       }
     }
 
-    return ContentService.createTextOutput(JSON.stringify({
+    return makeResponse({
       status: 'ok',
-      gasVersion: '2026-12-09-tax-incl-v2',
+      gasVersion: '2026-12-10-tax-incl-v3',
       records: outRecords,
       staff: outStaff
-    })).setMimeType(ContentService.MimeType.JSON);
+    });
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({
       status: 'error',
@@ -3883,6 +4358,8 @@ function handleRequest(e, body) {
 
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
+          document.getElementById('input-billingAdd-dropdown')?.classList.add('hidden');
+          document.getElementById('modal-billingAdd-dropdown')?.classList.add('hidden');
           closeStaffModal();
           closeSheetSettingsModal();
           closeEditRecordModal();
@@ -3891,10 +4368,40 @@ function handleRequest(e, body) {
       });
 
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && getAutoPullEnabled() && getSheetUrl()) {
-          syncFromSpreadsheet(true);
+        if (document.visibilityState === 'visible' && getSheetUrl()) {
+          if (pendingPushToSheet) {
+            syncToSpreadsheet(true);
+          } else if (getAutoPullEnabled()) {
+            syncFromSpreadsheet(true);
+          }
         }
       });
+
+      window.addEventListener('focus', () => {
+        if (getSheetUrl()) {
+          if (pendingPushToSheet) {
+            syncToSpreadsheet(true);
+          } else if (getAutoPullEnabled()) {
+            syncFromSpreadsheet(true);
+          }
+        }
+      });
+
+      window.addEventListener('online', () => {
+        if (getSheetUrl() && pendingPushToSheet) {
+          syncToSpreadsheet(true);
+        }
+      });
+
+      // 30秒ごとにバックグラウンドで自動双方向同期を実行
+      setInterval(() => {
+        if (!getSheetUrl() || isSyncingSheet) return;
+        if (pendingPushToSheet) {
+          syncToSpreadsheet(true);
+        } else if (getAutoPullEnabled() && document.visibilityState === 'visible') {
+          syncFromSpreadsheet(true);
+        }
+      }, 30000);
 
       if (getAutoPullEnabled() && getSheetUrl()) {
         syncFromSpreadsheet(true);
