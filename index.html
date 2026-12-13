@@ -414,6 +414,9 @@
           <button type="button" id="sync-feedback-copy-gas-btn" onclick="copyGasTemplateCode(); openSheetSettingsModal();" class="hidden px-3 py-1 text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition">
             📋 最新GASコードをコピー
           </button>
+          <button type="button" id="sync-feedback-open-url-btn" onclick="openSheetSettingsModal();" class="hidden px-3 py-1 text-[11px] font-bold bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg transition">
+            🔗 GAS URLを確認・変更
+          </button>
           <button type="button" onclick="document.getElementById('sync-feedback-banner').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
         </div>
       </div>
@@ -1027,6 +1030,9 @@
             <button type="button" id="btn-test-sheet" onclick="testSpreadsheetConnection()" class="px-3.5 py-2 font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
               🔌 接続テスト
             </button>
+            <button type="button" onclick="resetSheetUrlToDefault()" class="px-3.5 py-2 font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl transition">
+              ↺ 初期URLに戻す
+            </button>
             <button type="button" onclick="copyBookmarkUrlWithGas()" class="px-3.5 py-2 font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl transition">
               🔗 URL記憶リンクコピー
             </button>
@@ -1041,9 +1047,12 @@
               📋 GASコードをコピー
             </button>
           </div>
-          <p class="text-slate-500 leading-relaxed">
-            スプレッドシートの「拡張機能」＞「Apps Script」に貼り付けて保存し、右上の「デプロイ」＞「デプロイを管理」＞ 鉛筆マーク ＞ バージョンを<strong>「新バージョン」</strong>にして「デプロイ」を実行してください。
-          </p>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-900 space-y-1 leading-relaxed">
+            <div class="font-bold">⚠️ シートが「(税抜)」に戻る場合のチェックポイント：</div>
+            <div>1. スプレッドシートの「拡張機能」＞「Apps Script」に下記コードを貼り付けて <strong>保存</strong> します。</div>
+            <div>2. 右上の「デプロイ」＞<strong>「デプロイを管理」＞ 鉛筆マーク（編集）＞ バージョンを「新バージョン」にして「デプロイ」</strong> を押してください。</div>
+            <div>3. もし「新しいデプロイ」を作成した場合は、発行された <strong>新しいウェブアプリURL（/exec）</strong> を上の入力欄に貼り付けて「設定を保存」を押してください。</div>
+          </div>
           <textarea id="gas-template-preview" readonly rows="6" class="w-full p-2.5 text-[11px] font-mono bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none"></textarea>
         </div>
       </div>
@@ -1529,10 +1538,7 @@
       const expRemote = parseAmount(r.expRemote ?? r['遠方手当(税込)'] ?? r['遠方手当（税込）'] ?? r['遠方手当(税抜)'] ?? r['遠方手当（税抜）'] ?? r['遠方手当'] ?? 0);
       const expHighway = parseAmount(r.expHighway ?? r['立替高速代(税込)'] ?? r['立替高速代（税込）'] ?? r['立替高速料金(税込)'] ?? r['立替高速代(税抜)'] ?? r['立替高速代（税抜）'] ?? r['立替高速料金(税抜)'] ?? r['立替高速代'] ?? r['立替高速料金'] ?? 0);
       const expExpense = parseAmount(r.expExpense ?? r['立替経費(税込)'] ?? r['立替経費（税込）'] ?? r['立替経費(税抜)'] ?? r['立替経費（税抜）'] ?? r['立替経費'] ?? 0);
-      let expOther = parseAmount(r.expOther ?? r['その他支払(税込)'] ?? r['その他支払（税込）'] ?? r['その他支払(税抜)'] ?? r['その他支払（税抜）'] ?? r['その他支払'] ?? 0);
-      if ((expHighway > 0 && expOther === expHighway) || (expRemote > 0 && expOther === expRemote) || (fee > 0 && expOther === fee)) {
-        expOther = 0;
-      }
+      const expOther = parseAmount(r.expOther ?? r['その他支払(税込)'] ?? r['その他支払（税込）'] ?? r['その他支払(税抜)'] ?? r['その他支払（税抜）'] ?? r['その他支払'] ?? 0);
       const address = String(r.address ?? r['住所'] ?? '').trim();
       const rawArea = r.area ?? r['エリア'] ?? '';
       const area = normalizeAreaName(rawArea) || (getPrefectureInfoFromAddress(address)?.area || '');
@@ -1795,10 +1801,13 @@
     function updateSheetStatusDot(connected = null) {
       const dot = document.getElementById('sheet-status-dot');
       const badgeText = document.getElementById('auto-sync-badge-text');
+      const badgeEl = document.getElementById('auto-sync-badge');
       const url = getSheetUrl();
       if (badgeText) {
         if (!url) {
           badgeText.textContent = '連携URL未設定';
+        } else if (detectedLegacyGasServer) {
+          badgeText.textContent = '旧GAS検知・自動書込停止中';
         } else if (isSyncingSheet) {
           badgeText.textContent = '自動同期中...';
         } else if (pendingPushToSheet) {
@@ -1807,9 +1816,16 @@
           badgeText.textContent = '自動同期済';
         }
       }
+      if (badgeEl) {
+        badgeEl.className = detectedLegacyGasServer
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-amber-100 text-amber-900 border border-amber-300'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+      }
       if (!dot) return;
       if (connected === false || !url) {
         dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+      } else if (detectedLegacyGasServer) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
       } else if (connected === true) {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-300 animate-pulse';
       } else {
@@ -1820,6 +1836,16 @@
     function triggerAutoPush(allowEmptyStaff = false) {
       lastLocalMutationAt = Date.now();
       if (!getSheetUrl() || !getAutoSyncEnabled()) return;
+      if (detectedLegacyGasServer) {
+        pendingPushToSheet = true;
+        updateSheetStatusDot();
+        showSyncFeedback(
+          '⚠️ スプレッドシート側のGAS（コード.gs）が旧バージョン（税抜出力）のままのため、シートが(税抜)へ戻るのを防ぐため自動書込を一時停止しています。最新GASコードで再デプロイするか、新しいデプロイURLを設定してください。',
+          true,
+          true
+        );
+        return;
+      }
       pendingPushToSheet = true;
       updateSheetStatusDot();
       if (!isSyncingSheet) {
@@ -1831,6 +1857,7 @@
       const banner = document.getElementById('sync-feedback-banner');
       const textEl = document.getElementById('sync-feedback-text');
       const copyBtn = document.getElementById('sync-feedback-copy-gas-btn');
+      const urlBtn = document.getElementById('sync-feedback-open-url-btn');
       if (!banner || !textEl) return;
       banner.className = isError
         ? 'rounded-xl border px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-rose-50 border-rose-200 text-rose-800'
@@ -1838,6 +1865,9 @@
       textEl.textContent = message;
       if (copyBtn) {
         copyBtn.classList.toggle('hidden', !showCopyGasBtn);
+      }
+      if (urlBtn) {
+        urlBtn.classList.toggle('hidden', !showCopyGasBtn);
       }
       banner.classList.remove('hidden');
     }
@@ -1958,17 +1988,6 @@
     }
 
     function handleFormExpenseInput() {
-      const feeEl = document.getElementById('input-fee');
-      const remoteEl = document.getElementById('input-expRemote');
-      const highwayEl = document.getElementById('input-expHighway');
-      const otherEl = document.getElementById('input-expOther');
-      const feeVal = parseAmount(feeEl?.value);
-      const remoteVal = parseAmount(remoteEl?.value);
-      const highwayVal = parseAmount(highwayEl?.value);
-      const otherVal = parseAmount(otherEl?.value);
-      if (otherEl && otherVal > 0 && (otherVal === highwayVal || otherVal === remoteVal || otherVal === feeVal)) {
-        otherEl.value = 0;
-      }
       const selected = getSelectedBillingAddItems('input');
       if (selected.length > 0) {
         handleBillingAddSelectionChange('input', true);
@@ -1978,17 +1997,6 @@
     }
 
     function handleModalExpenseInput() {
-      const feeEl = document.getElementById('modal-input-fee');
-      const remoteEl = document.getElementById('modal-input-expRemote');
-      const highwayEl = document.getElementById('modal-input-expHighway');
-      const otherEl = document.getElementById('modal-input-expOther');
-      const feeVal = parseAmount(feeEl?.value);
-      const remoteVal = parseAmount(remoteEl?.value);
-      const highwayVal = parseAmount(highwayEl?.value);
-      const otherVal = parseAmount(otherEl?.value);
-      if (otherEl && otherVal > 0 && (otherVal === highwayVal || otherVal === remoteVal || otherVal === feeVal)) {
-        otherEl.value = 0;
-      }
       const selected = getSelectedBillingAddItems('modal-input');
       if (selected.length > 0) {
         handleBillingAddSelectionChange('modal-input', true);
@@ -3809,25 +3817,9 @@
 
         const sheetRecords = Array.isArray(data?.records) ? data.records : (Array.isArray(data) ? data : []);
         const sheetStaff = Array.isArray(data?.staff) ? data.staff : [];
+        const isLatestTaxInclGas = data?.gasVersion === '2026-12-10-tax-incl-v3';
+        detectedLegacyGasServer = !isLatestTaxInclGas;
         const localById = new Map(records.map(r => [String(r.id || '').trim(), r]));
-
-        const gasVer = String(data?.gasVersion || '');
-        const hasAnyTaxExclSheetRow = sheetRecords.some(r =>
-          r && (
-            r['請求金額(税抜)'] !== undefined || r['請求金額（税抜）'] !== undefined ||
-            r['支払報酬(税抜)'] !== undefined || r['支払報酬（税抜）'] !== undefined ||
-            r['支払金額(税抜)'] !== undefined || r['支払金額（税抜）'] !== undefined ||
-            r['その他支払(税抜)'] !== undefined || r['その他支払（税抜）'] !== undefined
-          )
-        );
-        const isCurrentTaxInclGas = gasVer === '2026-12-10-tax-incl-v3';
-        detectedLegacyGasServer = Boolean(!isCurrentTaxInclGas && (hasAnyTaxExclSheetRow || sheetRecords.length > 0));
-
-        // バックグラウンド自動読込時にスプレッドシート側が旧GASのままでローカルに既存データがある場合は、破損シートデータでの上書きを防止
-        if (silent && detectedLegacyGasServer && records.length > 0) {
-          showSyncFeedback('⚠️ スプレッドシート側のGAS（コード.gs）が旧バージョンのため、シートからの自動上書きを停止しています。「📋 最新GASコードをコピー」から新バージョンでデプロイすると完全同期されます。', true, true);
-          return;
-        }
 
         records = sortRecordsList(
           deduplicateRecordsList(
@@ -3856,9 +3848,8 @@
         );
         saveRecords();
 
-        if (detectedLegacyGasServer) {
-          showSyncFeedback('⚠️ スプレッドシート側のGAS（コード.gs）が旧バージョンのため、列見出しが(税抜)や旧列のままになっています。「📋 最新GASコードをコピー」からスプレッドシートの Apps Script に貼り付けて「新バージョン」でデプロイしてください。', true, true);
-        }
+        const bannerEl = document.getElementById('sync-feedback-banner');
+        if (bannerEl) bannerEl.classList.add('hidden');
 
         if (sheetStaff.length > 0) {
           staffList = mergeStaffLists(sheetStaff, []);
@@ -3876,10 +3867,17 @@
         if (!document.getElementById('view-dashboard')?.classList.contains('hidden')) renderDashboard();
 
         updateSheetStatusDot(true);
-        if (!silent) {
-          if (!detectedLegacyGasServer) {
-            showSyncFeedback(`スプレッドシートから読み込みました（実績 ${records.length}件 / 担当者 ${staffList.length}名）`);
+        if (detectedLegacyGasServer) {
+          showSyncFeedback(
+            `⚠️ 接続先のスプレッドシートGAS（コード.gs）が旧バージョンのため、自動書込による(税抜)への上書きを停止しています。「📋 最新GASコードをコピー」から新バージョンでデプロイするか、「🔗 GAS URLを確認・変更」で新しいデプロイURLを設定してください。`,
+            true,
+            true
+          );
+          if (!silent) {
+            showToast(`シートから ${records.length}件 を読み込みました（要GAS更新）`, 'info');
           }
+        } else if (!silent) {
+          showSyncFeedback(`スプレッドシートから読み込みました（実績 ${records.length}件 / 担当者 ${staffList.length}名）`);
           showToast(`シートから ${records.length}件 を読み込みました`, 'success');
         }
       } catch (err) {
@@ -3965,6 +3963,7 @@
         });
 
         let sentViaNoCors = false;
+        let responseGasVersion = '';
         try {
           const res = await fetch(url, {
             method: 'POST',
@@ -3984,7 +3983,7 @@
           if (data && data.status === 'error') {
             throw new Error(data.message || 'GAS側エラー');
           }
-          detectedLegacyGasServer = String(data?.gasVersion || '') !== '2026-12-10-tax-incl-v3';
+          responseGasVersion = String(data?.gasVersion || '');
         } catch (postErr) {
           if (String(postErr && postErr.message || '').includes('GAS側エラー') || String(postErr && postErr.message || '').includes('JSON形式')) {
             throw postErr;
@@ -3998,18 +3997,29 @@
           sentViaNoCors = true;
         }
 
+        if (responseGasVersion) {
+          detectedLegacyGasServer = responseGasVersion !== '2026-12-10-tax-incl-v3';
+        }
+
         if (autoSyncRetryTimer) {
           clearTimeout(autoSyncRetryTimer);
           autoSyncRetryTimer = null;
         }
         updateSheetStatusDot(true);
-        if (!silent) {
-          const suffix = sentViaNoCors ? '（送信完了）' : '';
-          if (detectedLegacyGasServer) {
-            showSyncFeedback(`税込データを送信しました（実績 ${exportRecords.length}件）。※シート見出し・列構成も「すべて(税込)」に揃えるには「📋 最新GASコードをコピー」からGASを新バージョンで更新してください。`, true, true);
-          } else {
-            showSyncFeedback(`スプレッドシートへ書き込みました（実績 ${exportRecords.length}件 / 担当者 ${sortedStaffForSheet.length}名）${suffix}`);
+        const bannerEl = document.getElementById('sync-feedback-banner');
+        if (bannerEl) bannerEl.classList.add('hidden');
+        if (detectedLegacyGasServer) {
+          showSyncFeedback(
+            `⚠️ データを送信しましたが、接続先GAS（コード.gs）が旧バージョンのためシート側が(税抜)で出力されています。「📋 最新GASコードをコピー」から新バージョンでデプロイするか、「🔗 GAS URLを確認・変更」で新しいURLを設定してください。`,
+            true,
+            true
+          );
+          if (!silent) {
+            showToast(`送信完了（要GAS更新）`, 'info');
           }
+        } else if (!silent) {
+          const suffix = sentViaNoCors ? '（送信完了）' : '';
+          showSyncFeedback(`スプレッドシートへ書き込みました（実績 ${exportRecords.length}件 / 担当者 ${sortedStaffForSheet.length}名）${suffix}`);
           showToast(`シートへ ${exportRecords.length}件 を書き込みました`, 'success');
         }
       } catch (err) {
@@ -4062,9 +4072,22 @@
       safeSetStorage(STORAGE_KEYS.SHEET_URL, urlVal);
       safeSetStorage(STORAGE_KEYS.AUTO_SYNC, String(autoSync));
       safeSetStorage(STORAGE_KEYS.AUTO_PULL, String(autoPull));
+      detectedLegacyGasServer = false;
 
       updateSheetStatusDot();
       showToast('スプレッドシート連携設定を保存しました', 'success');
+      if (urlVal) {
+        syncFromSpreadsheet(false);
+      }
+    }
+
+    function resetSheetUrlToDefault() {
+      const urlInput = document.getElementById('gas-url-input');
+      if (urlInput) urlInput.value = DEFAULT_GAS_URL;
+      safeSetStorage(STORAGE_KEYS.SHEET_URL, DEFAULT_GAS_URL);
+      detectedLegacyGasServer = false;
+      updateSheetStatusDot();
+      showToast('初期のGAS URLに戻しました', 'info');
     }
 
     async function testSpreadsheetConnection() {
@@ -4089,9 +4112,16 @@
         }
         const recCount = Array.isArray(data?.records) ? data.records.length : 0;
         const staffCount = Array.isArray(data?.staff) ? data.staff.length : 0;
+        const isLatest = data?.gasVersion === '2026-12-10-tax-incl-v3';
+        detectedLegacyGasServer = !isLatest;
         if (resBox) {
-          resBox.className = 'mt-2 p-3 rounded-xl text-xs border bg-emerald-50 border-emerald-200 text-emerald-800';
-          resBox.textContent = `✅ 接続成功！スプレッドシート上の実績 ${recCount}件 / 担当者 ${staffCount}名 を確認しました。`;
+          if (isLatest) {
+            resBox.className = 'mt-2 p-3 rounded-xl text-xs border bg-emerald-50 border-emerald-200 text-emerald-800';
+            resBox.textContent = `✅ 接続成功（最新税込版GAS確認済）！スプレッドシート上の実績 ${recCount}件 / 担当者 ${staffCount}名 を確認しました。`;
+          } else {
+            resBox.className = 'mt-2 p-3 rounded-xl text-xs border bg-amber-50 border-amber-200 text-amber-900';
+            resBox.textContent = `⚠️ 接続できましたが、このURLのGASは旧バージョン（税抜出力）のままです。下の「📋 GASコードをコピー」から新バージョンでデプロイするか、新しいデプロイURLを入力して「設定を保存」してください。`;
+          }
         }
         updateSheetStatusDot(true);
       } catch (err) {
@@ -4190,9 +4220,6 @@ function handleRequest(e, body) {
           var highwayTaxIncl = toTaxInclInt(r.expHighway !== undefined ? r.expHighway : r['立替高速代(税込)']);
           var expenseTaxIncl = toTaxInclInt(r.expExpense !== undefined ? r.expExpense : r['立替経費(税込)']);
           var otherTaxIncl = toTaxInclInt(r.expOther !== undefined ? r.expOther : r['その他支払(税込)']);
-          if (otherTaxIncl > 0 && (otherTaxIncl === highwayTaxIncl || otherTaxIncl === remoteTaxIncl || otherTaxIncl === feeTaxIncl)) {
-            otherTaxIncl = 0;
-          }
           return [
             r.id || '',
             r.date || '',
@@ -4237,6 +4264,14 @@ function handleRequest(e, body) {
         recSheet.getRange(totalRowNum, 1, 1, recHeaders.length).setValues([totalRow]);
         recSheet.getRange(totalRowNum, 1, 1, recHeaders.length).setFontWeight('bold').setBackground('#e2e8f0');
         recSheet.getRange(2, 9, rows.length + 1, 10).setNumberFormat('¥#,##0');
+        recSheet.setFrozenRows(1);
+
+        // 最後の行（合計行）がシート下端のタブやスクロールバーに隠れないよう下部に余白行を追加
+        recSheet.getRange(totalRowNum + 1, 1, 3, recHeaders.length).clearContent();
+        if (recSheet.getMaxRows() < totalRowNum + 3) {
+          recSheet.insertRowsAfter(totalRowNum, (totalRowNum + 3) - recSheet.getMaxRows());
+        }
+        recSheet.setRowHeight(totalRowNum, 28);
 
         // 種別「緊急」を赤く強調表示
         var typeRange = recSheet.getRange(2, 8, rows.length, 1);
